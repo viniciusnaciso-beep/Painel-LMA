@@ -134,6 +134,17 @@ h1{font:700 1.85rem/1.1 var(--f-d);margin:0;letter-spacing:-.01em}
 .legend span{display:inline-flex;align-items:center;gap:.4rem}
 .legend i{width:.65rem;height:.65rem;border-radius:3px;display:inline-block}
 
+/* SLA */
+.slaK{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--gap)}
+.slaK>div{background:var(--bg);border-radius:10px;padding:.8rem 1rem}
+.slaK .ml{font-size:.68rem;color:var(--ink2);text-transform:uppercase;letter-spacing:.07em}
+.slaK .mv{font:700 1.7rem/1.2 var(--f-d);margin-top:.2rem;display:flex;align-items:baseline;gap:.3rem}
+.slaK .mv small{font:500 .85rem var(--f-b);color:var(--ink2)}
+.slaK .ms{font-size:.72rem;color:var(--ink3)}
+.slaG{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:calc(var(--gap)*1.6);margin-top:.4rem}
+.h3{font:600 .88rem var(--f-d);margin:0 0 .8rem;color:var(--ink)}
+@media (max-width:1280px){.slaK{grid-template-columns:repeat(3,minmax(0,1fr))}.slaG{grid-template-columns:1fr}}
+@media (max-width:760px){.slaK{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* tabelas */
 .tw{overflow:auto;border:1px solid var(--line2);border-radius:10px}
 .tw.h1{max-height:22rem}.tw.h2{max-height:34rem}
@@ -184,6 +195,24 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 <section class="kpis" id="kpi2"></section>
 
 <section class="g" id="pies"></section>
+
+<section class="g">
+  <div class="panel s12">
+    <div class="ph"><div><h2>Clientes sem movimentação</h2><p class="d">Cards abertos (exceto Leads) que estão há mais de <span class="lp"></span> dias na mesma etapa, do mais parado para o menos parado.</p></div><span id="smMeta"></span></div>
+    <div id="semMov"></div>
+  </div>
+</section>
+
+<section class="g">
+  <div class="panel s12">
+    <div class="ph"><div><h2>SLA de entrega · do início ao fim</h2><p class="d">Dias corridos desde a entrada do card no processo (Leads ou primeira etapa de entrega) até a Entrega Finalizada · entregas finalizadas em <span class="pt"></span>.</p></div></div>
+    <div class="slaK" id="slaK"></div>
+    <div class="slaG">
+      <div><h3 class="h3">Tempo médio por equipamento e etapa</h3><div id="slaEq"></div><div class="legend" id="slaLg" style="margin-top:.9rem"></div></div>
+      <div><h3 class="h3">Entregas mais demoradas no período</h3><div id="slaTop"></div></div>
+    </div>
+  </div>
+</section>
 
 <section class="g">
   <div class="panel s7"><div class="ph"><div><h2>Atividade por dia</h2><p class="d">Clientes por data da última movimentação, no período escolhido (até 31 dias).</p></div><div class="legend" id="lg2"></div></div><div id="ativ"></div></div>
@@ -273,6 +302,10 @@ D.forEach(c=>{
   c.hoje=c.fluxo==='remessa'&&isOpen(c)&&c.data===TODAY;
   c.desmAtr=c.fluxo==='desmob'&&isOpen(c)&&c.data&&c.data<TODAY;
   c.parado=isOpen(c)&&!isLead(c)&&c.diasEtapa!=null&&c.diasEtapa>LIMITE_PARADO;
+  { const ST=['Leads',...ETAPAS_ENTREGA];
+    const x=c.tEnt?h.find(y=>y.t<c.tEnt&&ST.some(e=>same(e,y.e))):null;
+    c.tIni=x?x.t:null; c.sla=c.tEnt&&c.tIni&&c.tEnt>c.tIni?(c.tEnt-c.tIni)/DAY:null; c.durS={};
+    if(c.sla!=null)for(let i=0;i<h.length-1;i++){if(h[i].t<c.tIni||h[i].t>=c.tEnt)continue;const k=ST.find(e=>same(e,h[i].e))||'Outras etapas';c.durS[k]=(c.durS[k]||0)+(Math.min(h[i+1].t,c.tEnt)-h[i].t)/DAY} }
   c.emCampo=same(c.etapa,'Entrega Finalizada')||(c.fluxo==='desmob'&&isOpen(c));
 });
 
@@ -360,10 +393,12 @@ function render(){
   $('kpi2').innerHTML=[
     kpi('Entregas no período',TEM_HIST?ent.length:'–','',TEM_HIST?(entAnt.length?`<span class="pill ${delta>=0?'good':'bad'}">${delta>=0?'▲':'▼'} ${Math.abs(pct(delta,entAnt.length))}%</span> vs. período anterior (${entAnt.length})`:'sem base no período anterior'):semHist),
     kpi('Atrasadas',atr+datr,'',`${atr} entregas · ${datr} retiradas com data vencida`,atr+datr?'bad':'good'),
-    kpi('Paradas',par,'',`sem mudar de etapa há +${LIMITE_PARADO} dias`,par?'warn':'good',TEM_HIST?'Dias desde a entrada na etapa atual.':'Sem histórico, usa a data da última atividade do card.')
+    kpi('Clientes sem movimentação',par,'',`parados na mesma etapa há mais de ${LIMITE_PARADO} dias`,par?'warn':'good','Cards abertos (exceto Leads) que não mudam de etapa há mais de '+LIMITE_PARADO+' dias. A lista completa está mais abaixo.')
   ].join('');
 
   pies(A,from);
+  semMov(A);
+  sla(A);
   lead(A,from);
   // atividade
   $('lg2').innerHTML=legCats();
@@ -405,6 +440,41 @@ function trend(A){
   $('trend').innerHTML=columns(cols,S);
 }
 
+const dmy=t=>t?new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'–';
+function semMov(A){
+  const L=A.filter(c=>c.parado).sort((a,b)=>b.diasEtapa-a.diasEtapa),max=Math.max(1,...L.map(c=>c.diasEtapa));
+  $('smMeta').innerHTML=L.length?`<span class="pill warn">${L.length} clientes</span>`:'<span class="pill good">✓ nenhum cliente parado</span>';
+  $('semMov').innerHTML=L.length?`<div class="tw h1"><table><thead><tr><th>Cliente</th><th>Equipamento</th><th>Status atual</th><th class="n">Parado desde</th><th style="width:30%">Dias parado</th></tr></thead><tbody>${L.map(c=>`<tr>
+    <td><div class="cli" title="${esc(c.cli)}">${nome(c)}</div></td>
+    <td><div style="display:flex;align-items:center;gap:.6rem">${catTag(c.cat)}<span class="eqc" title="${esc(c.eq)}">${esc(c.eq)}</span></div></td>
+    <td class="nw">${stageTag(c.etapa)}</td><td class="n">${dmy(c.desdeEtapa)}</td>
+    <td><div style="display:flex;align-items:center;gap:.7rem"><div class="track" style="flex:1"><div class="seg" style="width:${c.diasEtapa/max*100}%;background:${c.diasEtapa>2*LIMITE_PARADO?'var(--late-mark)':'#e0a100'}"></div></div><b class="num" style="min-width:3.2rem;text-align:right">${f0(c.diasEtapa)} dias</b></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="ok">Nenhum cliente parado há mais de '+LIMITE_PARADO+' dias.</div>';
+}
+function sla(A){
+  const ST=['Leads',...ETAPAS_ENTREGA,'Outras etapas'],col=e=>e==='Outras etapas'?'var(--none-mark)':`var(${stTok(e)})`;
+  const E=A.filter(c=>inPer(c.tEnt)&&c.sla!=null),v=E.map(c=>c.sla);
+  const cp=E.filter(c=>c.noPrazo!=null),ok=cnt(cp,c=>c.noPrazo),ef=pct(ok,cp.length);
+  const sem='<div class="ms">sem entregas no período</div>';
+  $('slaK').innerHTML=[
+    ['SLA médio',v.length?f1(avg(v)):'–','dias',v.length?'do início até a entrega':''],
+    ['Mediana',v.length?f1(quant(v,.5)):'–','dias','metade das entregas sai até aqui'],
+    ['90% das entregas',v.length?f1(quant(v,.9)):'–','dias','saem em até'],
+    ['Mais rápida / mais lenta',v.length?`${f1(Math.min(...v))} / ${f1(Math.max(...v))}`:'–','dias',''],
+    ['Entregas no período',E.length,'',ef==null?'':`${ef}% até a data prevista ${effPill(ef)}`]
+  ].map(([l,x,u,n])=>`<div><div class="ml">${l}</div><div class="mv">${x}${u&&x!=='–'?`<small>${u}</small>`:''}</div><div class="ms">${n}</div></div>`).join('');
+  if(!E.length){$('slaEq').innerHTML=TEM_HIST?'<div class="empty">Nenhuma entrega finalizada no período.</div>':'<div class="empty">Sem histórico de movimentação.</div>';$('slaTop').innerHTML='';$('slaLg').innerHTML='';return}
+  const eqs=CATS.filter(([n])=>cat==='all'||cat===n);
+  const rs=eqs.map(([n,v])=>({n,c:`var(${v})`,set:E.filter(c=>c.cat===n)}));
+  if(eqs.length>1)rs.push({n:'Todos',c:'var(--ink)',set:E,tot:1});
+  rs.forEach(r=>{r.segs=ST.map(e=>({e,v:r.set.length?r.set.reduce((s,c)=>s+(c.durS[e]||0),0)/r.set.length:0}));r.sum=r.segs.reduce((s,x)=>s+x.v,0);r.m=avg(r.set.map(c=>c.sla))});
+  const max=Math.max(.1,...rs.map(r=>r.sum));
+  $('slaEq').innerHTML=`<div class="hb">${rs.map(r=>`<div class="r ${r.tot?'tot':''}"><div class="lab"><i class="dot" style="background:${r.c}"></i>${r.n}</div>
+    <div class="tr">${r.set.length?r.segs.filter(x=>x.v>0).map(x=>`<i style="width:${x.v/max*100}%;background:${col(x.e)}" data-tip="<b>${r.n} · ${esc(x.e)}</b><br>${f1(x.v)} dias em média"></i>`).join(''):'<i style="width:100%;background:var(--track)"></i>'}</div>
+    <div class="val">${r.set.length?f1(r.m)+' d':'–'}<small>${r.set.length} entregas</small></div></div>`).join('')}</div>`;
+  $('slaLg').innerHTML=ST.map(e=>`<span><i style="background:${col(e)}"></i>${e}</span>`).join('');
+  const T=[...E].sort((a,b)=>b.sla-a.sla).slice(0,8);
+  $('slaTop').innerHTML=`<div class="tw"><table><thead><tr><th>Cliente</th><th>Equip.</th><th class="n">Início</th><th class="n">Entrega</th><th class="n">SLA</th></tr></thead><tbody>${T.map(c=>`<tr><td><div class="cli" style="max-width:15rem" title="${esc(c.cli)}">${nome(c)}</div></td><td class="nw">${catTag(c.cat)}</td><td class="n">${dmy(c.tIni)}</td><td class="n">${dmy(c.tEnt)}${c.noPrazo===false?' <span class="pill bad">atrasou</span>':''}</td><td class="n"><b>${f1(c.sla)} d</b></td></tr>`).join('')}</tbody></table></div>`;
+}
 function lead(A,from){
   $('lgL').innerHTML=ETAPAS_ENTREGA.map(e=>`<span><i style="background:var(${stTok(e)})"></i>${e}</span>`).join('');
   const eqs=CATS.filter(([n])=>cat==='all'||cat===n);
