@@ -21,8 +21,16 @@ CATEGORIAS = {'Gerador', 'Plataforma', 'Empilhadeira'}
 def api(caminho, **params):
     params.update(key=os.environ['TRELLO_KEY'], token=os.environ['TRELLO_TOKEN'])
     url = f"https://api.trello.com/1{caminho}?{urllib.parse.urlencode(params)}"
-    with urllib.request.urlopen(url, timeout=30) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(url, timeout=30) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            k, t = os.environ['TRELLO_KEY'], os.environ['TRELLO_TOKEN']
+            sys.exit(f'O Trello recusou a chave/token (HTTP 401). Confira os segredos TRELLO_KEY '
+                     f'({len(k)} caracteres, deveria ter 32) e TRELLO_TOKEN ({len(t)} caracteres, '
+                     f'normalmente 64 a 76) e se não estão trocados.')
+        raise
 
 
 def linha(desc, chave):
@@ -171,6 +179,10 @@ def publicar(html):
 
 
 def main():
+    # limpa espaços/quebras de linha que às vezes vêm junto ao copiar as chaves
+    for v in ('TRELLO_KEY', 'TRELLO_TOKEN', 'TRELLO_BOARD_ID', 'NETLIFY_TOKEN', 'NETLIFY_SITE_ID'):
+        if v in os.environ:
+            os.environ[v] = os.environ[v].strip().strip('"').strip("'").strip()
     for v in ('TRELLO_KEY', 'TRELLO_TOKEN'):
         if not os.environ.get(v):
             sys.exit(f'Falta a variável de ambiente {v}.')
