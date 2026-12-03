@@ -265,7 +265,7 @@ D.forEach(c=>{
   c.dur={};
   for(let i=0;i<h.length-1;i++){const e=ETAPAS_ENTREGA.find(x=>same(x,h[i].e));if(e&&(!c.tEnt||h[i].t<c.tEnt))c.dur[e]=(c.dur[e]||0)+(h[i+1].t-h[i].t)/DAY}
   const t2=last('Desmobilização'),t9=last('Desmobilização Concluída');
-  c.tDesm=t9&&t2&&t9>t2?(t9-t2)/DAY:null;c.t9=t9;
+  c.tDesm=t9&&t2&&t9>t2?(t9-t2)/DAY:null;c.t9=t9||(same(c.etapa,'Desmobilização Concluída')&&c.ativ?Date.parse(c.ativ+'T12:00'):null);
   const ent=last(c.etapa);
   c.desdeEtapa=ent||(c.ativ?Date.parse(c.ativ+'T12:00'):null);
   c.diasEtapa=c.desdeEtapa?Math.max(0,(NOW-c.desdeEtapa)/DAY):null;
@@ -325,7 +325,7 @@ function sit(c){
 const kpi=(l,v,u,n,st,info)=>`<div class="kpi ${st||''}"><div class="l"><span>${l}</span>${info?`<span class="i" data-tip="${esc(info)}">ⓘ</span>`:''}</div><div class="v">${v}${u?`<small>${u}</small>`:''}</div><div class="n">${n||''}</div></div>`;
 /* período escolhido (De/Até) */
 const dstr=t=>new Date(t).toLocaleDateString('sv-SE');
-let dIni=dstr(NOW-29*DAY),dFim=TODAY,FROM=0,TO=0;
+let dIni=dstr(NOW-6*DAY),dFim=TODAY,FROM=0,TO=0;
 const setRange=()=>{FROM=new Date(dIni+'T00:00').getTime();TO=new Date(dFim+'T23:59:59.999').getTime()};
 const inPer=t=>t&&t>=FROM&&t<=TO;
 const perTxt=()=>`${dm(dIni)}/${dIni.slice(0,4)} a ${dm(dFim)}/${dFim.slice(0,4)}`;
@@ -335,17 +335,18 @@ function render(){
   const R=A.filter(c=>c.fluxo==='remessa'&&!isCanc(c)),M=A.filter(c=>c.fluxo==='desmob'&&!isCanc(c));
   const andamento=R.filter(isOpen),conc=R.filter(isDone),hoje=R.filter(c=>c.hoje);
   const campo=A.filter(c=>c.emCampo);
+  const desmAnd=M.filter(isOpen),desmOk=M.filter(c=>isDone(c)&&inPer(c.t9));
   document.querySelectorAll('.pt').forEach(e=>e.textContent=perTxt());
   document.querySelectorAll('.lp').forEach(e=>e.textContent=LIMITE_PARADO);
   $('lbl2').textContent='Desempenho e riscos · '+perTxt();
 
   $('kpi1').innerHTML=[
-    kpi('Clientes no quadro',A.length,'','sem os modelos do Trello'),
-    kpi('Remessas em andamento',andamento.length,'',`de ${R.length} remessas`),
+    kpi('Clientes cadastrados',A.length,'','sem os modelos do Trello'),
+    kpi('Entregas em andamento',andamento.length,'',`de ${R.length} entregas no quadro`),
     kpi('Entregas concluídas',conc.length,'',R.length?pct(conc.length,R.length)+'% das remessas':''),
     kpi('Para entregar hoje',hoje.length,'',hoje.length?'pendentes hoje':'nada previsto para hoje',hoje.length?'warn':''),
-    kpi('Desmobilizações',cnt(M,isDone),'',`concluídas de ${M.length}`),
-    kpi('Equipamentos em campo',campo.length,'',`${cnt(campo,c=>c.fluxo==='desmob')} aguardando retirada`,'','Cards em “Entrega Finalizada” mais desmobilizações ainda não concluídas (equipamento ainda no cliente).')
+    kpi('Desmobilizações em andamento',desmAnd.length,'',desmAnd.length?`${cnt(desmAnd,c=>c.desmAtr)} com data de retirada vencida`:'nenhuma retirada pendente',cnt(desmAnd,c=>c.desmAtr)?'warn':'','Cards em “Desmobilização” que ainda não foram concluídos.'),
+    kpi('Desmobilizações concluídas no período',desmOk.length,'',(avg(desmOk.map(c=>c.tDesm).filter(v=>v!=null))!=null?`média de ${f1(avg(desmOk.map(c=>c.tDesm).filter(v=>v!=null)))} dias para retirar`:'no período do filtro'),'','Desmobilizações que entraram em “Desmobilização Concluída” dentro do período escolhido no filtro De/Até.'),
   ].join('');
 
   const len=TO-FROM+1,from=FROM;
