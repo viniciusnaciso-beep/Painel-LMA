@@ -145,6 +145,17 @@ h1{font:700 1.85rem/1.1 var(--f-d);margin:0;letter-spacing:-.01em}
 .h3{font:600 .88rem var(--f-d);margin:0 0 .8rem;color:var(--ink)}
 @media (max-width:1280px){.slaK{grid-template-columns:repeat(3,minmax(0,1fr))}.slaG{grid-template-columns:1fr}}
 @media (max-width:760px){.slaK{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* top 3 por mês */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:var(--gap)}
+.mcard{border:1px solid var(--line);border-radius:10px;padding:.9rem 1rem;display:flex;flex-direction:column;gap:.55rem}
+.mcard h4{margin:0;font:600 .95rem var(--f-d);display:flex;justify-content:space-between;align-items:baseline;text-transform:capitalize}
+.mcard h4 small{font:400 .72rem var(--f-b);color:var(--ink3);text-transform:none}
+.mrow{display:grid;grid-template-columns:1.6rem 1fr auto;gap:.5rem;align-items:start;padding-top:.5rem;border-top:1px solid var(--line2)}
+.mrow .pos{font:700 1rem var(--f-d);color:var(--ink3)}
+.mrow .nm{font-weight:600;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .tp{display:flex;flex-wrap:wrap;gap:.25rem .7rem;margin-top:.25rem;font-size:.76rem;color:var(--ink2)}
+.mrow .qt{font:700 1.15rem var(--f-d);text-align:right;line-height:1.1}
+.mrow .qt small{display:block;font:400 .66rem var(--f-b);color:var(--ink3)}
 /* tabelas */
 .tw{overflow:auto;border:1px solid var(--line2);border-radius:10px}
 .tw.h1{max-height:22rem}.tw.h2{max-height:34rem}
@@ -198,19 +209,9 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 
 <section class="g">
   <div class="panel s12">
-    <div class="ph"><div><h2>Clientes sem movimentação</h2><p class="d">Cards abertos (exceto Leads) que estão há mais de <span class="lp"></span> dias na mesma etapa, do mais parado para o menos parado.</p></div><span id="smMeta"></span></div>
-    <div id="semMov"></div>
-  </div>
-</section>
-
-<section class="g">
-  <div class="panel s12">
     <div class="ph"><div><h2>SLA de entrega · do início ao fim</h2><p class="d">Dias corridos desde a entrada do card no processo (Leads ou primeira etapa de entrega) até a Entrega Finalizada · entregas finalizadas em <span class="pt"></span>.</p></div></div>
     <div class="slaK" id="slaK"></div>
-    <div class="slaG">
-      <div><h3 class="h3">Tempo médio por equipamento e etapa</h3><div id="slaEq"></div><div class="legend" id="slaLg" style="margin-top:.9rem"></div></div>
-      <div><h3 class="h3">Entregas mais demoradas no período</h3><div id="slaTop"></div></div>
-    </div>
+    <div style="margin-top:.4rem"><h3 class="h3">Tempo médio por equipamento e etapa</h3><div id="slaEq"></div><div class="legend" id="slaLg" style="margin-top:.9rem"></div></div>
   </div>
 </section>
 
@@ -222,13 +223,12 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 <section class="g">
   <div class="panel s12">
     <div class="ph">
-      <div><h2>Movimentações por cliente</h2><p class="d">Quantidade de operações (entregas e retiradas) de cada cliente no quadro, da maior para a menor.</p></div>
+      <div><h2>Top 3 clientes por mês</h2><p class="d">Os 3 clientes com mais locações (entregas finalizadas) em cada mês e os tipos de equipamento locados. Segue o filtro de equipamento.</p></div>
       <div class="toolbar">
-        <input type="search" id="q" placeholder="Buscar cliente…" aria-label="Buscar cliente">
         <button class="btn" id="csv">Exportar CSV</button>
       </div>
     </div>
-    <div class="tw h2"><table id="tbl"></table></div>
+    <div class="mgrid" id="tbl"></div>
     <div class="d" id="tblN"></div>
   </div>
 </section>
@@ -397,7 +397,6 @@ function render(){
   ].join('');
 
   pies(A,from);
-  semMov(A);
   sla(A);
   lead(A,from);
   // atividade
@@ -441,15 +440,6 @@ function trend(A){
 }
 
 const dmy=t=>t?new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'–';
-function semMov(A){
-  const L=A.filter(c=>c.parado).sort((a,b)=>b.diasEtapa-a.diasEtapa),max=Math.max(1,...L.map(c=>c.diasEtapa));
-  $('smMeta').innerHTML=L.length?`<span class="pill warn">${L.length} clientes</span>`:'<span class="pill good">✓ nenhum cliente parado</span>';
-  $('semMov').innerHTML=L.length?`<div class="tw h1"><table><thead><tr><th>Cliente</th><th>Equipamento</th><th>Status atual</th><th class="n">Parado desde</th><th style="width:30%">Dias parado</th></tr></thead><tbody>${L.map(c=>`<tr>
-    <td><div class="cli" title="${esc(c.cli)}">${nome(c)}</div></td>
-    <td><div style="display:flex;align-items:center;gap:.6rem">${catTag(c.cat)}<span class="eqc" title="${esc(c.eq)}">${esc(c.eq)}</span></div></td>
-    <td class="nw">${stageTag(c.etapa)}</td><td class="n">${dmy(c.desdeEtapa)}</td>
-    <td><div style="display:flex;align-items:center;gap:.7rem"><div class="track" style="flex:1"><div class="seg" style="width:${c.diasEtapa/max*100}%;background:${c.diasEtapa>2*LIMITE_PARADO?'var(--late-mark)':'#e0a100'}"></div></div><b class="num" style="min-width:3.2rem;text-align:right">${f0(c.diasEtapa)} dias</b></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="ok">Nenhum cliente parado há mais de '+LIMITE_PARADO+' dias.</div>';
-}
 function sla(A){
   const ST=['Leads',...ETAPAS_ENTREGA,'Outras etapas'],col=e=>e==='Outras etapas'?'var(--none-mark)':`var(${stTok(e)})`;
   const E=A.filter(c=>inPer(c.tEnt)&&c.sla!=null),v=E.map(c=>c.sla);
@@ -462,7 +452,7 @@ function sla(A){
     ['Mais rápida / mais lenta',v.length?`${f1(Math.min(...v))} / ${f1(Math.max(...v))}`:'–','dias',''],
     ['Entregas no período',E.length,'',ef==null?'':`${ef}% até a data prevista ${effPill(ef)}`]
   ].map(([l,x,u,n])=>`<div><div class="ml">${l}</div><div class="mv">${x}${u&&x!=='–'?`<small>${u}</small>`:''}</div><div class="ms">${n}</div></div>`).join('');
-  if(!E.length){$('slaEq').innerHTML=TEM_HIST?'<div class="empty">Nenhuma entrega finalizada no período.</div>':'<div class="empty">Sem histórico de movimentação.</div>';$('slaTop').innerHTML='';$('slaLg').innerHTML='';return}
+  if(!E.length){$('slaEq').innerHTML=TEM_HIST?'<div class="empty">Nenhuma entrega finalizada no período.</div>':'<div class="empty">Sem histórico de movimentação.</div>';$('slaLg').innerHTML='';return}
   const eqs=CATS.filter(([n])=>cat==='all'||cat===n);
   const rs=eqs.map(([n,v])=>({n,c:`var(${v})`,set:E.filter(c=>c.cat===n)}));
   if(eqs.length>1)rs.push({n:'Todos',c:'var(--ink)',set:E,tot:1});
@@ -472,8 +462,6 @@ function sla(A){
     <div class="tr">${r.set.length?r.segs.filter(x=>x.v>0).map(x=>`<i style="width:${x.v/max*100}%;background:${col(x.e)}" data-tip="<b>${r.n} · ${esc(x.e)}</b><br>${f1(x.v)} dias em média"></i>`).join(''):'<i style="width:100%;background:var(--track)"></i>'}</div>
     <div class="val">${r.set.length?f1(r.m)+' d':'–'}<small>${r.set.length} entregas</small></div></div>`).join('')}</div>`;
   $('slaLg').innerHTML=ST.map(e=>`<span><i style="background:${col(e)}"></i>${e}</span>`).join('');
-  const T=[...E].sort((a,b)=>b.sla-a.sla).slice(0,8);
-  $('slaTop').innerHTML=`<div class="tw"><table><thead><tr><th>Cliente</th><th>Equip.</th><th class="n">Início</th><th class="n">Entrega</th><th class="n">SLA</th></tr></thead><tbody>${T.map(c=>`<tr><td><div class="cli" style="max-width:15rem" title="${esc(c.cli)}">${nome(c)}</div></td><td class="nw">${catTag(c.cat)}</td><td class="n">${dmy(c.tIni)}</td><td class="n">${dmy(c.tEnt)}${c.noPrazo===false?' <span class="pill bad">atrasou</span>':''}</td><td class="n"><b>${f1(c.sla)} d</b></td></tr>`).join('')}</tbody></table></div>`;
 }
 function lead(A,from){
   $('lgL').innerHTML=ETAPAS_ENTREGA.map(e=>`<span><i style="background:var(${stTok(e)})"></i>${e}</span>`).join('');
@@ -498,26 +486,27 @@ function alertas(A){
 /* movimentações por cliente: agrupa os cards pelo nome do cliente */
 const cliBase=n=>String(n||'').split(/\s-\s|-\s|\s-(?=\s|$)/)[0].replace(/[\s\-/(*]+$/,'').trim()||String(n||'').trim();
 const cliKey=n=>norm(cliBase(n)).replace(/[.,]/g,'').replace(/\s+(ltda|s\/?a|me|eireli|epp)$/,'').trim();
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+/* data da locação: entrada em "Entrega Finalizada"; sem histórico, usa a data do nome do card */
+const dataLoc=c=>{if(c.fluxo!=='remessa'||isCanc(c)||!isDone(c))return null;if(c.tEnt)return c.tEnt;if(c.data)return Date.parse(c.data+'T12:00');return null};
 function linhas(){
-  const A=D.filter(c=>cat==='all'||c.cat===cat),g={};
-  A.forEach(c=>{const k=cliKey(c.cli);if(!k)return;const o=g[k]||(g[k]={nomes:{},n:0,rem:0,ret:0,cats:new Set()});
-    const b=cliBase(c.cli);o.nomes[b]=(o.nomes[b]||0)+1;o.n++;c.fluxo==='desmob'?o.ret++:o.rem++;o.cats.add(c.cat)});
-  let L=Object.values(g).map(o=>({...o,nome:Object.entries(o.nomes).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length)[0][0]}));
-  const qq=norm(q);if(qq)L=L.filter(o=>norm(o.nome).includes(qq));
-  return L.sort((a,b)=>b.n-a.n||a.nome.localeCompare(b.nome,'pt-BR'));
+  const A=D.filter(c=>cat==='all'||c.cat===cat),M={};
+  A.forEach(c=>{const t=dataLoc(c);if(!t)return;const d=new Date(t),mk=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const m=M[mk]||(M[mk]={mk,n:0,cli:{}});m.n++;const k=cliKey(c.cli);if(!k)return;
+    const o=m.cli[k]||(m.cli[k]={nomes:{},n:0,cats:{},eqs:[]});const b=cliBase(c.cli);o.nomes[b]=(o.nomes[b]||0)+1;o.n++;o.cats[c.cat]=(o.cats[c.cat]||0)+1;if(c.eq)o.eqs.push(c.eq)});
+  return Object.values(M).sort((a,b)=>b.mk.localeCompare(a.mk)).slice(0,12).map(m=>({...m,top:Object.values(m.cli).map(o=>({...o,nome:Object.entries(o.nomes).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length)[0][0]})).sort((a,b)=>b.n-a.n||a.nome.localeCompare(b.nome,'pt-BR')).slice(0,3),nCli:Object.keys(m.cli).length}));
 }
 function tabela(){
-  const L=linhas(),max=Math.max(1,...L.map(o=>o.n));
-  $('tbl').innerHTML=`<thead><tr><th class="n" style="width:3rem">#</th><th>Cliente</th><th>Equipamentos</th><th style="width:45%">Movimentações</th></tr></thead><tbody>${L.map((o,i)=>`<tr>
-    <td class="n" style="color:var(--ink3)">${i+1}</td><td><div class="cli" title="${esc(o.nome)}">${esc(o.nome)}</div></td>
-    <td class="nw">${[...o.cats].map(catTag).join('&nbsp;&nbsp;')}</td>
-    <td data-tip="<b>${esc(o.nome)}</b><br>${o.rem} entrega(s) · ${o.ret} retirada(s)"><div style="display:flex;align-items:center;gap:.7rem"><div class="track" style="flex:1"><div class="seg" style="width:${o.n/max*100}%;background:var(--bar)"></div></div><b class="num" style="min-width:2rem;text-align:right">${o.n}</b></div></td></tr>`).join('')||'<tr><td colspan="4" class="empty">Nenhum cliente encontrado.</td></tr>'}</tbody>`;
-  $('tblN').textContent=`${L.length} clientes · ${L.reduce((s,o)=>s+o.n,0)} movimentações`;
+  const L=linhas();
+  $('tbl').innerHTML=L.length?L.map(m=>{const[y,mo]=m.mk.split('-');return `<div class="mcard"><h4>${MESES[+mo-1]} ${y}<small>${m.n} locações · ${m.nCli} clientes</small></h4>${m.top.map((o,i)=>`<div class="mrow"><span class="pos">${i+1}º</span>
+    <div style="min-width:0"><div class="nm" title="${esc(o.nome)}">${esc(o.nome)}</div><div class="tp" data-tip="${esc(o.eqs.slice(0,6).join('<br>'))}">${Object.entries(o.cats).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`${catTag(c)}${n>1?` ×${n}`:''}`).join('')}</div></div>
+    <div class="qt">${o.n}<small>${o.n===1?'locação':'locações'}</small></div></div>`).join('')}</div>`}).join(''):'<div class="empty">Nenhuma locação finalizada encontrada.</div>';
+  $('tblN').textContent=L.length?'Passe o mouse sobre os tipos para ver a descrição dos equipamentos. Mostra os meses com cards ainda no quadro do Trello (cards arquivados não entram).':'';
 }
 function csv(){
-  const B=linhas().map((o,i)=>[i+1,o.nome,[...o.cats].join(', '),o.rem,o.ret,o.n]);
-  const s='﻿'+[['#','Cliente','Equipamentos','Entregas','Retiradas','Movimentações'],...B].map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(';')).join('\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));a.download=`lma-movimentacoes-${TODAY}.csv`;a.click();
+  const B=[];linhas().forEach(m=>m.top.forEach((o,i)=>B.push([m.mk,i+1,o.nome,o.n,Object.entries(o.cats).map(([c,n])=>`${c} (${n})`).join(', '),o.eqs.join(' | ')])));
+  const s='﻿'+[['Mês','Posição','Cliente','Locações','Tipos de equipamento','Equipamentos'],...B].map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));a.download=`lma-top3-clientes-por-mes-${TODAY}.csv`;a.click();
 }
 
 /* ---------- filtros e eventos ---------- */
@@ -531,7 +520,6 @@ const syncRange=()=>{$('dIni').value=dIni;$('dFim').value=dFim;setRange()};
 $('dIni').onchange=e=>{if(!e.target.value)return;dIni=e.target.value;if(dIni>dFim)dFim=dIni;syncRange();render()};
 $('dFim').onchange=e=>{if(!e.target.value)return;dFim=e.target.value;if(dFim<dIni)dIni=dFim;syncRange();render()};
 syncRange();
-$('q').oninput=e=>{q=e.target.value;tabela()};
 $('csv').onclick=csv;
 const tip=$('tip');
 document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.style.opacity=0;return}
