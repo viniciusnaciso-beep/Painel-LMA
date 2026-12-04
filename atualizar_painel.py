@@ -10,7 +10,7 @@ Uso:  python3 atualizar_painel.py
 Depois abra painel.html no navegador. Para atualização contínua, agende este
 script (cron no Linux/Mac, Agendador de Tarefas no Windows) a cada 10-15 min.
 """
-import io, json, os, re, sys, urllib.error, urllib.parse, urllib.request, zipfile
+import io, json, os, re, sys, unicodedata, urllib.error, urllib.parse, urllib.request, zipfile
 from datetime import datetime
 from pathlib import Path
 
@@ -85,12 +85,26 @@ def historico(bid, listas):
     return hist
 
 
+def sem_acento(t):
+    return unicodedata.normalize('NFD', t or '').encode('ascii', 'ignore').decode().lower()
+
+
+def categoria(card):
+    """Tipo de equipamento pela etiqueta do cartão (aceita maiúsculas, acentos, emoji e texto extra)."""
+    for n in (l.get('name', '') for l in card.get('labels', [])):
+        b = sem_acento(n)
+        for cat in ('Gerador', 'Plataforma', 'Empilhadeira'):
+            if cat.lower() in b:
+                return cat
+    return None
+
+
 def normalizar(card, listas, campos, hoje, hist=None, membros=None):
     """Converte um cartão do Trello no formato usado pelo painel (ou None)."""
-    rotulos = [l.get('name', '') for l in card.get('labels', [])]
-    cat = next((re.sub(r' \(.*\)', '', n) for n in rotulos
-                if re.sub(r' \(.*\)', '', n) in CATEGORIAS), None)
-    if not cat:                    # sem categoria (ex.: Modelo) fica de fora
+    if card.get('isTemplate') or sem_acento(card.get('name', '')).startswith('modelo'):
+        return None                # cartões modelo ficam de fora
+    cat = categoria(card)
+    if not cat:                    # sem etiqueta de equipamento fica de fora
         return None
     nome = card['name'].replace('\n', ' ')
     etapa, pos = listas.get(card['idList'], ('', 99))
@@ -196,7 +210,7 @@ def main():
                             opcoes={o['id']: o['value'].get('text', '') for o in c.get('options', [])})
               for c in api(f'/boards/{bid}/customFields')}
     cards = api(f'/boards/{bid}/cards', customFieldItems='true',
-                fields='name,desc,idList,labels,dateLastActivity,dueComplete,badges,shortUrl,idMembers')
+                fields='name,desc,idList,labels,dateLastActivity,dueComplete,badges,shortUrl,idMembers,isTemplate')
     try:
         hist = historico(bid, listas)
     except Exception as e:                   # sem histórico o painel ainda funciona
@@ -207,6 +221,14 @@ def main():
     except Exception:
         membros = {}
     dados = [r for r in (normalizar(c, listas, campos, hoje, hist, membros) for c in cards) if r]
+    print(f'{len(cards)} cartões lidos no Trello; {len(dados)} com etiqueta de equipamento (Gerador/Plataforma/Empilhadeira).')
+    if not dados:
+        etiquetas = {}
+        for c in cards:
+            for l in c.get('labels', []):
+                etiquetas[l.get('name') or '(sem nome)'] = etiquetas.get(l.get('name') or '(sem nome)', 0) + 1
+        sys.exit('ERRO: nenhum cartão com etiqueta Gerador/Plataforma/Empilhadeira. O painel anterior foi mantido no ar. '
+                 f'Etiquetas encontradas nos cartões: {etiquetas or "nenhuma"}')
     (AQUI / 'dados.json').write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding='utf-8')
     html = (AQUI / 'modelo.html').read_text(encoding='utf-8')
     html = html.replace('/*DATA*/[]', json.dumps(dados, ensure_ascii=False))
