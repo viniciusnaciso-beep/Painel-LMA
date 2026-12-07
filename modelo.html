@@ -233,10 +233,14 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 .omb .tr{display:block;height:.55rem;background:var(--track);border-radius:3px;overflow:hidden}
 .omb .fill{display:flex;gap:2px;height:100%}
 .omb .fill i{display:block}
+.omg2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:var(--gap)}
+.omtp .sub{font-size:.72rem;color:var(--ink3)}
+.omtp .tag{font-size:.82rem}
 .vz{color:var(--ink3);font-size:.85rem;padding:1rem 0}
 .dt .sm{display:block;color:var(--ink3);font-size:.74rem;margin-top:.15rem}
 .omnote{margin-top:-.3rem}
 @media (max-width:1280px){.omg{grid-template-columns:repeat(2,minmax(0,1fr))}.omg>.panel:last-child{grid-column:1/-1}}
+@media (max-width:1100px){.omg2{grid-template-columns:1fr}}
 @media (max-width:760px){.omg{grid-template-columns:1fr}.omflow{grid-template-columns:repeat(2,minmax(0,1fr))}.omst .qt{font-size:1.5rem}}
 /* ---- detalhes ---- */
 .kpi{position:relative;display:flex;flex-direction:column}
@@ -407,6 +411,10 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
 <section class="panel">
   <div class="ph"><div><h2>Onde estão as O.M. abertas no período</h2><p class="d">Etapa atual na oficina. Clique numa etapa para ver as ordens.</p></div><div class="legend" id="omLg"></div></div>
   <div class="omflow" id="omEt"></div>
+</section>
+<section class="omg2">
+  <div class="panel"><div class="ph"><div><h2>Tempo médio parado na manutenção</h2><p class="d">Por tipo de equipamento: da abertura da O.M. até a entrega do equipamento (O.M. ainda abertas contam até agora).</p></div></div><div class="omb omtp" id="omPar"></div></div>
+  <div class="panel"><div class="ph"><div><h2>Equipamentos que mais ficaram parados</h2><p class="d">Por patrimônio: tempo médio parado e quantas O.M. teve no período.</p></div></div><div class="omb omtp" id="omParEq"></div></div>
 </section>
 <section class="omg">
   <div class="panel"><div class="ph"><div><h2>Tipo de O.M.</h2><p class="d">Corretivas, preventivas, pinturas e inspeções.</p></div></div><div class="omb" id="omTp"></div></div>
@@ -770,6 +778,20 @@ function omFlow(grupos,cs){
       <span class="qt">${rows.length}<small>${pct(rows.length,tot)}%</small></span><span class="bar">${segs(rows,cs)}</span></button>`}).join('')
     :'<div class="vz">Nenhuma O.M. no período.</div>';
 }
+/* tempo parado: abertura → entrega (ou fechamento); sem nenhuma das duas, até agora */
+const omFim=o=>o.en?omT(o.en):o.fe?omT(o.fe):null;
+const parH=o=>o.ab?Math.max(0,((omFim(o)??NOW)-omT(o.ab))/36e5):null;
+function omTempo(id,grupos,keyP,lim,ordemFixa){
+  let G=Object.entries(grupos).filter(g=>g[1].length).map(([nome,rows])=>{const h=rows.map(parH).filter(v=>v!=null);return {nome,rows,med:h.length?h.reduce((a,b)=>a+b,0)/h.length:0,ab:rows.filter(o=>omFim(o)==null).length}});
+  if(!ordemFixa)G.sort((a,b)=>b.med-a.med);G=G.slice(0,lim||99);
+  const max=Math.max(1,...G.map(g=>g.med)),emDias=max>=24,fu=h=>emDias?`${f1(h/24)} dias`:`${f1(h)} h`;
+  $(id).innerHTML=G.length?G.map((g,i)=>{const k=keyP+i,c=g.rows[0].cat;DET[k]={om:1,t:'Tempo parado · '+g.nome,rows:g.rows.slice().sort((a,b)=>parH(b)-parH(a)),keep:1};
+    return `<button type="button" class="omr" data-det="${k}" data-tip="<b>${esc(g.nome)}</b><br>Média parado: ${fu(g.med)}<br>${g.rows.length} O.M.${g.ab?` · ${g.ab} ainda sem entrega`:''}">
+      <span class="top"><span class="nm" title="${esc(g.nome)}">${ordemFixa?catTag(g.nome):esc(g.nome)}</span><b>${fu(g.med)}</b></span>
+      <span class="tr"><span class="fill" style="width:${g.med/max*100}%"><i style="flex-grow:1;background:${col(ordemFixa?g.nome:c)}"></i></span></span>
+      <span class="sub">${g.rows.length} O.M.${g.ab?` · ${g.ab} ainda sem entrega`:''}</span></button>`}).join('')
+    :'<div class="vz">Nenhuma O.M. no período.</div>';
+}
 function renderOM(){
   if(!OM.length){$('omSec').hidden=true;return}
   $('omSec').hidden=false;
@@ -798,6 +820,8 @@ function renderOM(){
     kpi('Patrimônio em manutenção',man.length,'','O.M. abertas com status MANUTENÇÃO',man.length?'warn':'','Equipamentos cujo patrimônio está com status MANUTENÇÃO no sistema.','omM')].join('');
   const grp=(L,f)=>L.reduce((g,o)=>{const k=f(o)||'—';(g[k]=g[k]||[]).push(o);return g},{});
   omFlow(grp(P,o=>stTxt(o.of)),cs);
+  omTempo('omPar',Object.fromEntries(cs.map(c=>[c,P.filter(o=>o.cat===c)])),'omPt',9,1);
+  omTempo('omParEq',grp(P,o=>o.pat?`${o.pat} · ${o.eq}`:o.eq),'omPq',8);
   omBars('omTp',grp(P,o=>o.tipo),cs,'omY',8);
   omBars('omCli',grp(P,o=>o.cli.replace(/[\s\-.,]+$/,'')),cs,'omC',8);
   omBars('omResp',grp(P,o=>o.resp),cs,'omR',8);
@@ -806,13 +830,13 @@ function renderOM(){
   $('omN').textContent=`Fonte: relatório de O.M. do sistema (${OMFONTE||'planilha'}) · última O.M. aberta em ${fdh(ult)}. Todos os números seguem o filtro de datas (pela data de abertura) e o de equipamento.`;
 }
 function tabelaOM(rows){
-  return `<table class="dt"><thead><tr><th>O.M.</th><th>Cliente</th><th>Equipamento</th><th>Tipo</th><th>Oficina</th><th>Comercial</th><th>Abertura</th><th class="r">Aberta há</th><th>Entrega</th><th>Fechamento</th><th class="r">Atendimento</th><th>Responsável</th></tr></thead><tbody>${rows.map(o=>`<tr>
+  return `<table class="dt"><thead><tr><th>O.M.</th><th>Cliente</th><th>Equipamento</th><th>Tipo</th><th>Oficina</th><th>Comercial</th><th>Abertura</th><th class="r">Aberta há</th><th>Entrega</th><th>Fechamento</th><th class="r">Parado</th><th>Responsável</th></tr></thead><tbody>${rows.map(o=>`<tr>
     <td><b>${esc(o.n)}</b></td><td class="cl"><b>${esc(o.cli)}</b><span class="sm">${esc(o.cid||'')}</span></td>
     <td>${catTag(o.cat)}<div class="eqd">${esc(o.pat?o.pat+' · ':'')}${esc(o.eq)}</div></td>
     <td>${esc(o.tipo||'–')}<span class="sm">${esc(o.io||'')}</span></td>
     <td>${esc(stTxt(o.of))}</td><td>${esc(stTxt(o.co))}</td>
     <td>${fdh(o.ab)}</td><td class="r ${omAtras(o)?'atr':''}">${omFech(o)?'–':f1(omIdade(o))+' dias'}</td>
-    <td>${fdh(o.en)}</td><td>${fdh(o.fe)}</td><td class="r">${fdur(durH(o))}</td>
+    <td>${fdh(o.en)}</td><td>${fdh(o.fe)}</td><td class="r">${fdur(parH(o))}${omFim(o)==null?'<span class="sm">até agora</span>':''}</td>
     <td>${esc(o.resp||'–')}<span class="sm">${o.at?'Atendente: '+esc(o.at):''}</span></td></tr>`).join('')}</tbody></table>`;
 }
 
@@ -849,8 +873,8 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('.det,.omr');if(b){abrirDet(b.dataset.det);return}
   if(e.target.id==='md'||e.target.closest('#mdX'))fecharDet();
   if(e.target.closest('#mdCsv')&&detAtual&&detAtual.om){
-    const L=[['O.M.','Cliente','Cidade','Tipo equipamento','Patrimônio','Equipamento','Tipo O.M.','Interna/Externa','Oficina','Comercial','Abertura','Aberta há (dias)','Entrega','Fechamento','Atendimento (h)','Responsável','Atendente']]
-      .concat(detAtual.view.map(o=>[o.n,o.cli,o.cid,o.cat,o.pat,o.eq,o.tipo,o.io,o.of,o.co,fdh(o.ab),omFech(o)?'':f1(omIdade(o)),fdh(o.en),fdh(o.fe),durH(o)==null?'':f1(durH(o)),o.resp,o.at]));
+    const L=[['O.M.','Cliente','Cidade','Tipo equipamento','Patrimônio','Equipamento','Tipo O.M.','Interna/Externa','Oficina','Comercial','Abertura','Aberta há (dias)','Entrega','Fechamento','Parado (h)','Responsável','Atendente']]
+      .concat(detAtual.view.map(o=>[o.n,o.cli,o.cid,o.cat,o.pat,o.eq,o.tipo,o.io,o.of,o.co,fdh(o.ab),omFech(o)?'':f1(omIdade(o)),fdh(o.en),fdh(o.fe),parH(o)==null?'':f1(parH(o)),o.resp,o.at]));
     const csv='\ufeff'+L.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='lma-om-'+detAtual.t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-')+'.csv';a.click();return;
   }
