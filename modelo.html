@@ -368,6 +368,7 @@ D.forEach(c=>{
   const first=e=>{const x=h.find(y=>same(y.e,e));return x?x.t:null};
   const last=e=>{for(let i=h.length-1;i>=0;i--)if(same(h[i].e,e))return h[i].t;return null};
   c.tEnt=last('Entrega Finalizada');
+  c.tCri=(c.criado&&Date.parse(c.criado))||(h[0]&&h[0].t)||null;
   const ini=first('Orçamentos Aprovados')||(h.find(x=>ETAPAS_ENTREGA.some(e=>same(e,x.e)))||{}).t||null;
   c.lead=c.tEnt&&ini&&c.tEnt>ini?(c.tEnt-ini)/DAY:null;
   c.noPrazo=c.tEnt&&c.data?ymd(c.tEnt)<=c.data:null;
@@ -454,7 +455,7 @@ function render(){
   $('lbl2').textContent='Desempenho e riscos · '+perTxt();
 
   $('kpi1').innerHTML=[
-    kpi('Clientes cadastrados',A.length,'','sem os modelos do Trello'),
+    kpi('Clientes cadastrados',A.filter(c=>inPer(c.tCri)).length,'',`cards criados no período · ${A.length} no quadro`,'','Cards de cliente criados no Trello dentro do intervalo de datas escolhido (modelos ficam de fora).'),
     kpi('Entregas em andamento',andamento.length,'',`de ${R.length} entregas no quadro`),
     kpi('Entregas concluídas',conc.length,'',R.length?pct(conc.length,R.length)+'% das remessas':''),
     kpi('Para entregar hoje',hoje.length,'',hoje.length?'pendentes hoje':'nada previsto para hoje',hoje.length?'warn':''),

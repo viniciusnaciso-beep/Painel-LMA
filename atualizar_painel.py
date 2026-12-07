@@ -11,7 +11,7 @@ Depois abra painel.html no navegador. Para atualização contínua, agende este
 script (cron no Linux/Mac, Agendador de Tarefas no Windows) a cada 10-15 min.
 """
 import io, json, os, re, sys, unicodedata, urllib.error, urllib.parse, urllib.request, zipfile
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 AQUI = Path(__file__).parent
@@ -138,6 +138,7 @@ def normalizar(card, listas, campos, hoje, hist=None, membros=None):
         fluxo='desmob' if 'desmobiliz' in etapa.lower() else 'remessa', pos=pos,
         done=bool(card.get('dueComplete')), turno=turno,
         ativ=card['dateLastActivity'][:10],
+        criado=datetime.fromtimestamp(int(card['id'][:8], 16), timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
         com=card.get('badges', {}).get('comments', 0),
         data=data_do_nome(nome, hoje), eq=eq[:70], kva=kva, dias=dias, tens=tens,
         urg='URGENTE' in nome.upper(),
