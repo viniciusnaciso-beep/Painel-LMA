@@ -177,6 +177,34 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 @media (max-width:760px){.kpis,#kpi2{grid-template-columns:repeat(2,minmax(0,1fr))}.s3,.s6,.p3{grid-column:1/-1}.brand{padding:1rem}}
 @media (min-width:2000px){.cc .plot{height:15rem}}
 
+/* ---- comparativo mensal ---- */
+.mch{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.4rem;height:clamp(240px,30vh,340px);margin:.6rem 0 1.4rem}
+.mch .yx{display:flex;flex-direction:column;justify-content:space-between;font-size:.68rem;color:var(--ink3);text-align:right;padding-bottom:2.6rem;margin-top:-.45rem;margin-bottom:-.45rem}
+.mplot{position:relative}
+.mgl{position:absolute;left:0;right:0;top:0;bottom:2.6rem}
+.mgl .gl{position:absolute;left:0;right:0;border-top:1px dashed var(--line)}
+.mgrp{position:absolute;inset:0;display:flex;justify-content:space-around;gap:.5rem}
+.mg{flex:1;max-width:11rem;display:flex;flex-direction:column}
+.mbars{flex:1;display:flex;justify-content:center;gap:4px;align-items:flex-end}
+.mb{width:min(3rem,40%);height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;padding-bottom:1.2rem}
+.mb>b{font:700 .8rem var(--f-d);color:var(--ink);margin-bottom:.2rem}
+.mb .stk{width:100%;display:flex;flex-direction:column-reverse;gap:2px;border-radius:4px 4px 0 0;overflow:hidden;cursor:pointer;min-height:0;border:0;padding:0;margin:0;background:transparent}
+.mb .stk i{display:block;min-height:3px}
+.mb.ret .stk i{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.38) 0 3px,transparent 3px 7px)!important}
+.mb .stk:hover{filter:brightness(1.08);box-shadow:0 0 0 2px var(--brand)}
+.mb .bl{position:absolute;bottom:0;font-size:.66rem;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em}
+.mx{height:1.4rem;text-align:center;font:700 .8rem var(--f-d);color:var(--ink);text-transform:capitalize;border-top:1px solid var(--ink3);padding-top:.3rem}
+.mtw{overflow:auto}
+.mx small{font:600 .62rem var(--f-b);color:var(--ink3);text-transform:uppercase}
+.lgret{background:repeating-linear-gradient(135deg,var(--ink2) 0 2px,#fff 2px 4px)!important}
+.mm .pill{text-transform:none;font-weight:600;margin-left:.3rem}
+.mt{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}
+.mt th{font:700 .68rem var(--f-b);text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);padding:.45rem .6rem;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
+.mt th.grp{text-align:center;color:var(--brand);border-bottom:2px solid var(--brand)}
+.mt td{padding:.55rem .6rem;border-bottom:1px solid var(--line2)}
+.mt .r{text-align:right}.mt .mm{text-transform:capitalize;font-weight:700}.mt .tt{font-weight:800}
+.mt .pos{color:var(--good)}.mt .neg{color:var(--bad)}.mt .mv0{color:var(--ink3)}
+.mt tbody tr:first-child td{background:#F6F8FB}
 /* ---- detalhes ---- */
 .kpi{position:relative;display:flex;flex-direction:column}
 .kpi>.n{margin-bottom:.7rem}
@@ -331,12 +359,11 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
 <section class="g">
   <div class="panel s12">
     <div class="ph">
-      <div><h2>Top 3 clientes por mês</h2><p class="d">Os 3 clientes com mais locações (entregas finalizadas) em cada mês e os tipos de equipamento locados. Segue o filtro de equipamento.</p></div>
-      <div class="toolbar">
-        <button class="btn" id="csv">Exportar CSV</button>
-      </div>
+      <div><h2>Comparativo mensal · entregas e retiradas</h2><p class="d">Equipamentos entregues (Entrega Finalizada) e retirados (Desmobilização Concluída) em cada mês, por tipo. Segue o filtro de equipamento. Clique numa barra para ver os clientes.</p></div>
+      <div class="toolbar"><div class="legend" id="lgM"></div><button class="btn" id="csv">Exportar CSV</button></div>
     </div>
-    <div class="mgrid" id="tbl"></div>
+    <div id="mchart"></div>
+    <div class="mtw"><table class="mt" id="tbl"></table></div>
     <div class="d" id="tblN"></div>
   </div>
 </section>
@@ -618,24 +645,39 @@ const cliKey=n=>norm(cliBase(n)).replace(/[.,]/g,'').replace(/\s+(ltda|s\/?a|me|
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 /* data da locação: entrada em "Entrega Finalizada"; sem histórico, usa a data do nome do card */
 const dataLoc=c=>{if(c.fluxo!=='remessa'||isCanc(c)||!isDone(c))return null;if(c.tEnt)return c.tEnt;if(c.data)return Date.parse(c.data+'T12:00');return null};
+const mesKey=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`};
+const mesNome=(mk,curto)=>{const[y,m]=mk.split('-');const n=MESES[+m-1];return curto?n.slice(0,3)+'/'+y.slice(2):n+' '+y};
 function linhas(){
-  const A=D.filter(c=>cat==='all'||c.cat===cat),M={};
-  A.forEach(c=>{const t=dataLoc(c);if(!t)return;const d=new Date(t),mk=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-    const m=M[mk]||(M[mk]={mk,n:0,cli:{}});m.n++;const k=cliKey(c.cli);if(!k)return;
-    const o=m.cli[k]||(m.cli[k]={nomes:{},n:0,cats:{},eqs:[]});const b=cliBase(c.cli);o.nomes[b]=(o.nomes[b]||0)+1;o.n++;o.cats[c.cat]=(o.cats[c.cat]||0)+1;if(c.eq)o.eqs.push(c.eq)});
-  return Object.values(M).sort((a,b)=>b.mk.localeCompare(a.mk)).slice(0,12).map(m=>({...m,top:Object.values(m.cli).map(o=>({...o,nome:Object.entries(o.nomes).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length)[0][0]})).sort((a,b)=>b.n-a.n||a.nome.localeCompare(b.nome,'pt-BR')).slice(0,3),nCli:Object.keys(m.cli).length}));
+  const A=D.filter(c=>cat==='all'||c.cat===cat),M={},cs=CATS.map(c=>c[0]).filter(n=>cat==='all'||n===cat);
+  const add=(c,t,f)=>{if(!t)return;const mk=mesKey(t);const m=M[mk]||(M[mk]={mk,E:{},R:{},cE:[],cR:[]});m[f][c.cat]=(m[f][c.cat]||0)+1;m['c'+f].push(c)};
+  A.forEach(c=>{add(c,dataLoc(c),'E');if(c.fluxo==='desmob'&&!isCanc(c)&&isDone(c))add(c,c.t9,'R')});
+  const L=Object.values(M).sort((a,b)=>a.mk.localeCompare(b.mk)).slice(-12);
+  L.forEach((m,i)=>{m.tE=cs.reduce((s,k)=>s+(m.E[k]||0),0);m.tR=cs.reduce((s,k)=>s+(m.R[k]||0),0);m.ant=L[i-1]||null});
+  return {L,cs};
 }
+const varPill=(v,a)=>a==null?'<span class="mv0">–</span>':!a?(v?'<span class="pill neutral">novo</span>':'<span class="mv0">–</span>'):`<span class="pill ${v>=a?'good':'bad'}">${v>=a?'▲':'▼'} ${Math.abs(pct(v-a,a))}%</span>`;
 function tabela(){
-  const L=linhas();
-  $('tbl').innerHTML=L.length?L.map(m=>{const[y,mo]=m.mk.split('-');return `<div class="mcard"><h4>${MESES[+mo-1]} ${y}<small>${m.n} locações · ${m.nCli} clientes</small></h4>${m.top.map((o,i)=>`<div class="mrow"><span class="pos">${i+1}º</span>
-    <div style="min-width:0"><div class="nm" title="${esc(o.nome)}">${esc(o.nome)}</div><div class="tp" data-tip="${esc(o.eqs.slice(0,6).join('<br>'))}">${Object.entries(o.cats).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`${catTag(c)}${n>1?` ×${n}`:''}`).join('')}</div></div>
-    <div class="qt">${o.n}<small>${o.n===1?'locação':'locações'}</small></div></div>`).join('')}</div>`}).join(''):'<div class="empty">Nenhuma locação finalizada encontrada.</div>';
-  $('tblN').textContent=L.length?'Passe o mouse sobre os tipos para ver a descrição dos equipamentos. Mostra os meses com cards ainda no quadro do Trello (cards arquivados não entram).':'';
+  const {L,cs}=linhas();
+  $('lgM').innerHTML=cs.map(n=>`<span><i style="background:${col(n)}"></i>${n}</span>`).join('')+'<span><i class="lgret"></i>Retiradas (hachurado)</span>';
+  const mAtual=mesKey(NOW);
+  if(!L.length){$('mchart').innerHTML='<div class="empty">Nenhuma entrega ou retirada concluída encontrada.</div>';$('tbl').innerHTML='';$('tblN').textContent='';return}
+  const max=niceMax(Math.max(1,...L.map(m=>Math.max(m.tE,m.tR)))),tk=[0,.25,.5,.75,1].map(f=>Math.round(max*f));
+  const bar=(m,f,tot)=>{const k=`m${m.mk}${f}`;DET[k]={t:`${f==='E'?'Entregas':'Retiradas'} · ${mesNome(m.mk)}`,k:f==='E'?'Entregue em':'Retirado em',f:f==='E'?dataLoc:(c=>c.t9),rows:m['c'+f]};
+    return `<div class="mb ${f==='R'?'ret':''}"><b>${tot||''}</b><div class="stk det" data-det="${k}" style="height:${tot/max*100}%" data-tip="<b>${f==='E'?'Entregas':'Retiradas'} · ${mesNome(m.mk)}</b><br>${cs.filter(n=>m[f][n]).map(n=>`${n}: ${m[f][n]}`).join('<br>')||'nenhuma'}">${cs.filter(n=>m[f][n]).map(n=>`<i style="flex-grow:${m[f][n]};background:${col(n)}"></i>`).join('')}</div><span class="bl">${f==='E'?'Ent.':'Ret.'}</span></div>`};
+  $('mchart').innerHTML=`<div class="mch"><div class="yx">${tk.slice().reverse().map(t=>`<span>${t}</span>`).join('')}</div>
+    <div class="mplot"><div class="mgl">${tk.map(t=>`<div class="gl" style="bottom:${t/max*100}%"></div>`).join('')}</div>
+    <div class="mgrp">${L.map(m=>`<div class="mg"><div class="mbars">${bar(m,'E',m.tE)}${bar(m,'R',m.tR)}</div><div class="mx">${mesNome(m.mk,1)}${m.mk===mAtual?' <small>parcial</small>':''}</div></div>`).join('')}</div></div></div>`;
+  const h=cs.map(n=>`<th class="r">${n}</th>`).join('');
+  $('tbl').innerHTML=`<thead><tr><th rowspan="2">Mês</th><th class="grp" colspan="${cs.length+2}">Entregas</th><th class="grp" colspan="${cs.length+2}">Retiradas</th><th rowspan="2" class="r">Saldo em campo</th></tr>
+    <tr>${h}<th class="r">Total</th><th class="r">vs. mês ant.</th>${h}<th class="r">Total</th><th class="r">vs. mês ant.</th></tr></thead>
+    <tbody>${L.slice().reverse().map(m=>`<tr><td class="mm">${mesNome(m.mk)}${m.mk===mAtual?` <span class="pill neutral">parcial · até ${dm(TODAY)}</span>`:''}</td>${cs.map(n=>`<td class="r">${m.E[n]||0}</td>`).join('')}<td class="r tt">${m.tE}</td><td class="r">${varPill(m.tE,m.ant&&m.ant.tE)}</td>${cs.map(n=>`<td class="r">${m.R[n]||0}</td>`).join('')}<td class="r tt">${m.tR}</td><td class="r">${varPill(m.tR,m.ant&&m.ant.tR)}</td><td class="r tt ${m.tE-m.tR>=0?'pos':'neg'}">${m.tE-m.tR>0?'+':''}${m.tE-m.tR}</td></tr>`).join('')}</tbody>`;
+  $('tblN').textContent='Saldo em campo = entregas − retiradas do mês (positivo: mais equipamentos foram para o cliente do que voltaram). Mostra os meses com cards ainda no quadro do Trello; cards arquivados não entram. O mês atual ainda está em andamento, então a comparação com o mês anterior é parcial.';
 }
 function csv(){
-  const B=[];linhas().forEach(m=>m.top.forEach((o,i)=>B.push([m.mk,i+1,o.nome,o.n,Object.entries(o.cats).map(([c,n])=>`${c} (${n})`).join(', '),o.eqs.join(' | ')])));
-  const s='﻿'+[['Mês','Posição','Cliente','Locações','Tipos de equipamento','Equipamentos'],...B].map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(';')).join('\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));a.download=`lma-top3-clientes-por-mes-${TODAY}.csv`;a.click();
+  const {L,cs}=linhas();
+  const B=L.slice().reverse().map(m=>[mesNome(m.mk),...cs.map(n=>m.E[n]||0),m.tE,...cs.map(n=>m.R[n]||0),m.tR,m.tE-m.tR]);
+  const s='﻿'+[['Mês',...cs.map(n=>'Entregas '+n),'Entregas total',...cs.map(n=>'Retiradas '+n),'Retiradas total','Saldo em campo'],...B].map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'}));a.download=`lma-comparativo-mensal-${TODAY}.csv`;a.click();
 }
 
 /* ---------- filtros e eventos ---------- */
