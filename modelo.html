@@ -224,6 +224,7 @@ body{background:var(--bg)}
 .band .kpi .l .i{color:rgba(255,255,255,.8)}
 .band .kpi .v{color:#fff;font-weight:800;font-size:clamp(2.4rem,3vw,3.6rem);line-height:1;margin:.35rem 0 .3rem}
 .band .kpi .n{color:rgba(255,255,255,.88);font-weight:500}
+.band .per{display:inline-block;font:600 .66rem var(--mono);letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:3px;padding:.15rem .45rem;margin-bottom:.5rem}
 .band .pill{background:rgba(255,255,255,.2)!important;color:#fff!important}
 @media (max-width:1280px){.band .kpi:nth-child(3n+1){border-left:0;padding-left:0}.band .kpi{padding-top:1rem;padding-bottom:1rem}}
 @media (max-width:860px){.band .kpi{border-left:0;padding-left:0}}
@@ -277,7 +278,7 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
 </header>
 </div></section>
 <section class="band"><div class="in">
-<div class="slabel">Operação agora</div>
+<div class="slabel" id="lblOp">Operação agora</div>
 <section class="kpis" id="kpi1"></section>
 </div></section>
 <div class="wrap">
@@ -460,6 +461,9 @@ function render(){
     kpi('Desmobilizações em andamento',desmAnd.length,'',desmAnd.length?`${cnt(desmAnd,c=>c.desmAtr)} com data de retirada vencida`:'nenhuma retirada pendente',cnt(desmAnd,c=>c.desmAtr)?'warn':'','Cards em “Desmobilização” que ainda não foram concluídos.'),
     kpi('Desmobilizações concluídas no período',desmOk.length,'',(avg(desmOk.map(c=>c.tDesm).filter(v=>v!=null))!=null?`média de ${f1(avg(desmOk.map(c=>c.tDesm).filter(v=>v!=null)))} dias para retirar`:'no período do filtro'),'','Desmobilizações que entraram em “Desmobilização Concluída” dentro do período escolhido no filtro De/Até.'),
   ].join('');
+  {const nd=Math.round((TO-FROM)/DAY),tg=`Intervalo ${nd} ${nd===1?'dia':'dias'}`;
+   $('lblOp').textContent='Operação agora · '+perTxt();
+   document.querySelectorAll('#kpi1 .kpi').forEach(k=>k.insertAdjacentHTML('afterbegin',`<div class="per" title="${perTxt()}">${tg}</div>`));}
 
   const len=TO-FROM+1,from=FROM;
   const ent=A.filter(c=>inPer(c.tEnt)),entAnt=A.filter(c=>c.tEnt&&c.tEnt>=FROM-len&&c.tEnt<FROM);
