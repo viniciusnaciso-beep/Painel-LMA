@@ -206,18 +206,38 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 .mt .pos{color:var(--good)}.mt .neg{color:var(--bad)}.mt .mv0{color:var(--ink3)}
 .mt tbody tr:first-child td{background:#F6F8FB}
 /* ---- manutenção (O.M.) ---- */
+#omSec{display:flex;flex-direction:column;gap:var(--gap);margin-top:calc(var(--gap)*.6)}
+#omSec>.slabel{margin:0}
 #kpiOM .kpi{border-top:3px solid var(--brand)}
 #kpiOM .kpi.bad{border-top-color:var(--bad);box-shadow:none}
 #kpiOM .kpi.warn{border-top-color:#E0A100;box-shadow:none}
-.omhb{gap:.45rem}
-.omhb .r{grid-template-columns:minmax(9rem,15rem) 1fr 2.6rem;cursor:pointer;border-radius:4px;padding:.2rem .3rem}
-.omhb .r:hover{background:#F3F6FA}
-.omhb .lab{font-size:.82rem;line-height:1.2;min-width:0}
-.omhb .lab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.omhb .tr{background:var(--track);border-radius:4px}
-.omhb .vz{color:var(--ink3);font-size:.85rem;padding:1rem 0}
+.omflow{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5rem,1fr));gap:.7rem}
+.omr{font:inherit;color:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer;width:100%}
+.omst{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr auto;column-gap:.6rem;row-gap:.5rem;border:1px solid var(--line);border-radius:var(--r);padding:.85rem .9rem;background:#fff;transition:border-color .15s,box-shadow .15s}
+.omst:hover{border-color:var(--brand);box-shadow:0 4px 14px rgba(44,85,145,.12)}
+.omst .cod{grid-row:1;width:1.7rem;height:1.7rem;border-radius:50%;display:grid;place-items:center;font:700 .8rem var(--f-d);background:var(--brand);color:#fff}
+.omst.conc .cod{background:var(--brand-l);color:var(--char)}
+.omst.fech .cod{background:var(--good);color:#fff}
+.omst .tx{grid-row:1;font-size:.8rem;line-height:1.25;color:var(--ink2);align-self:center}
+.omst .qt{grid-column:1/-1;font:800 1.9rem/1 var(--f-d);color:var(--ink);display:flex;align-items:baseline;gap:.4rem}
+.omst .qt small{font:600 .75rem var(--f-b);color:var(--ink3)}
+.omst .bar{grid-column:1/-1;display:flex;gap:2px;height:.45rem;border-radius:3px;overflow:hidden;background:var(--track)}
+.omst .bar i{display:block}
+.omg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+.omb{display:flex;flex-direction:column;gap:.3rem}
+.omb .omr{display:flex;flex-direction:column;gap:.3rem;padding:.4rem .5rem;border-radius:4px}
+.omb .omr:hover{background:#F3F6FA}
+.omb .top{display:flex;justify-content:space-between;gap:.8rem;align-items:baseline}
+.omb .nm{font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.omb .top b{font:700 .95rem var(--f-d);flex:none}
+.omb .tr{display:block;height:.55rem;background:var(--track);border-radius:3px;overflow:hidden}
+.omb .fill{display:flex;gap:2px;height:100%}
+.omb .fill i{display:block}
+.vz{color:var(--ink3);font-size:.85rem;padding:1rem 0}
 .dt .sm{display:block;color:var(--ink3);font-size:.74rem;margin-top:.15rem}
-#omN{margin-top:-.2rem}
+.omnote{margin-top:-.3rem}
+@media (max-width:1280px){.omg{grid-template-columns:repeat(2,minmax(0,1fr))}.omg>.panel:last-child{grid-column:1/-1}}
+@media (max-width:760px){.omg{grid-template-columns:1fr}.omflow{grid-template-columns:repeat(2,minmax(0,1fr))}.omst .qt{font-size:1.5rem}}
 /* ---- detalhes ---- */
 .kpi{position:relative;display:flex;flex-direction:column}
 .kpi>.n{margin-bottom:.7rem}
@@ -384,13 +404,16 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
 <div id="omSec" hidden>
 <div class="slabel" id="lblOM">Manutenção · ordens de manutenção</div>
 <section class="kpis" id="kpiOM"></section>
-<section class="g">
-  <div class="panel s6"><div class="ph"><div><h2>Onde estão as O.M. abertas no período</h2><p class="d">Etapa atual na oficina. Clique numa barra para ver as ordens.</p></div></div><div class="hb omhb" id="omEt"></div></div>
-  <div class="panel s6"><div class="ph"><div><h2>Tipo de O.M. por equipamento</h2><p class="d">Corretivas, preventivas, pinturas e inspeções abertas no período.</p></div><div class="legend" id="omLg"></div></div><div class="hb omhb" id="omTp"></div></div>
-  <div class="panel s6"><div class="ph"><div><h2>Clientes com mais O.M.</h2><p class="d">Os 8 clientes que mais abriram ordens no período: sinal de equipamento com problema recorrente.</p></div></div><div class="hb omhb" id="omCli"></div></div>
-  <div class="panel s6"><div class="ph"><div><h2>Responsáveis pela execução</h2><p class="d">Carga de ordens por responsável no período.</p></div></div><div class="hb omhb" id="omResp"></div></div>
+<section class="panel">
+  <div class="ph"><div><h2>Onde estão as O.M. abertas no período</h2><p class="d">Etapa atual na oficina. Clique numa etapa para ver as ordens.</p></div><div class="legend" id="omLg"></div></div>
+  <div class="omflow" id="omEt"></div>
 </section>
-<div class="d" id="omN"></div>
+<section class="omg">
+  <div class="panel"><div class="ph"><div><h2>Tipo de O.M.</h2><p class="d">Corretivas, preventivas, pinturas e inspeções.</p></div></div><div class="omb" id="omTp"></div></div>
+  <div class="panel"><div class="ph"><div><h2>Clientes com mais O.M.</h2><p class="d">Os 8 que mais abriram ordens: sinal de problema recorrente.</p></div></div><div class="omb" id="omCli"></div></div>
+  <div class="panel"><div class="ph"><div><h2>Responsáveis pela execução</h2><p class="d">Carga de ordens por responsável.</p></div></div><div class="omb" id="omResp"></div></div>
+</section>
+<div class="d omnote" id="omN"></div>
 </div>
 
 <footer id="foot"></footer>
@@ -727,12 +750,24 @@ const durH=o=>o.en&&o.ab?Math.max(0,(omT(o.en)-omT(o.ab))/36e5):null;
 const fdur=h=>h==null?'–':h<24?`${f1(h)} h`:`${f1(h/24)} dias`;
 const fdh=s=>s?`${s.slice(8,10)}/${s.slice(5,7)} ${s.slice(11,16)}`:'–';
 const stTxt=s=>String(s||'—').replace(/^(\w+)\s*-\s*/,'$1 · ');
-function omBars(id,grupos,cs,keyP,ordem){
-  let G=Object.entries(grupos);G=ordem?G.sort(ordem):G.sort((a,b)=>b[1].length-a[1].length);
+const segs=(rows,cs)=>cs.map(c=>{const n=rows.filter(o=>o.cat===c).length;return n?`<i style="flex-grow:${n};background:${col(c)}"></i>`:''}).join('');
+const tipCat=(nome,rows,cs)=>`<b>${esc(nome)}</b><br>${cs.filter(c=>rows.some(o=>o.cat===c)).map(c=>`${c}: ${rows.filter(o=>o.cat===c).length}`).join('<br>')}`;
+function omBars(id,grupos,cs,keyP,lim){
+  const G=Object.entries(grupos).sort((a,b)=>b[1].length-a[1].length).slice(0,lim||99);
   const max=Math.max(1,...G.map(g=>g[1].length));
   $(id).innerHTML=G.length?G.map(([nome,rows],i)=>{const k=keyP+i;DET[k]={om:1,t:nome,rows};
-    return `<div class="r omr" data-det="${k}" data-tip="<b>${esc(nome)}</b><br>${cs.filter(c=>rows.some(o=>o.cat===c)).map(c=>`${c}: ${rows.filter(o=>o.cat===c).length}`).join('<br>')}"><div class="lab"><span>${esc(nome)}</span></div>
-      <div class="tr"><div style="display:flex;gap:2px;width:${rows.length/max*100}%">${cs.map(c=>{const n=rows.filter(o=>o.cat===c).length;return n?`<i style="flex-grow:${n};background:${col(c)}"></i>`:''}).join('')}</div></div><div class="val">${rows.length}</div></div>`}).join('')
+    return `<button type="button" class="omr" data-det="${k}" data-tip="${esc(tipCat(nome,rows,cs))}"><span class="top"><span class="nm" title="${esc(nome)}">${esc(nome)}</span><b>${rows.length}</b></span>
+      <span class="tr"><span class="fill" style="width:${rows.length/max*100}%">${segs(rows,cs)}</span></span></button>`}).join('')
+    :'<div class="vz">Nenhuma O.M. no período.</div>';
+}
+function omFlow(grupos,cs){
+  const G=Object.entries(grupos).sort((a,b)=>{const x=a[0].startsWith('F')?'9':a[0],y=b[0].startsWith('F')?'9':b[0];return x.localeCompare(y,'pt-BR',{numeric:true})});
+  const tot=G.reduce((s,g)=>s+g[1].length,0)||1;
+  $('omEt').innerHTML=G.length?G.map(([nome,rows],i)=>{const k='omE'+i,[cod,...rest]=nome.split(' · ');DET[k]={om:1,t:nome,rows};
+    const fech=/^F/.test(cod),ofi=/^[1-5]$/.test(cod);
+    return `<button type="button" class="omr omst ${fech?'fech':ofi?'ofi':'conc'}" data-det="${k}" data-tip="${esc(tipCat(nome,rows,cs))}">
+      <span class="cod">${fech?'✓':esc(cod)}</span><span class="tx">${esc(rest.join(' · ')||nome)}</span>
+      <span class="qt">${rows.length}<small>${pct(rows.length,tot)}%</small></span><span class="bar">${segs(rows,cs)}</span></button>`}).join('')
     :'<div class="vz">Nenhuma O.M. no período.</div>';
 }
 function renderOM(){
@@ -762,10 +797,10 @@ function renderOM(){
     kpi('Fechadas no período',fech.length,'','com data de fechamento no intervalo','','','omF'),
     kpi('Patrimônio em manutenção',man.length,'','O.M. abertas com status MANUTENÇÃO',man.length?'warn':'','Equipamentos cujo patrimônio está com status MANUTENÇÃO no sistema.','omM')].join('');
   const grp=(L,f)=>L.reduce((g,o)=>{const k=f(o)||'—';(g[k]=g[k]||[]).push(o);return g},{});
-  omBars('omEt',grp(P,o=>stTxt(o.of)),cs,'omE',(a,b)=>{const x=a[0].startsWith('F')?'9':a[0],y=b[0].startsWith('F')?'9':b[0];return x.localeCompare(y,'pt-BR',{numeric:true})});
-  omBars('omTp',grp(P,o=>o.tipo),cs,'omY');
-  const gc=grp(P,o=>o.cli.replace(/[\s\-.,]+$/,''));omBars('omCli',Object.fromEntries(Object.entries(gc).sort((a,b)=>b[1].length-a[1].length).slice(0,8)),cs,'omC');
-  const gr=grp(P,o=>o.resp);omBars('omResp',Object.fromEntries(Object.entries(gr).sort((a,b)=>b[1].length-a[1].length).slice(0,8)),cs,'omR');
+  omFlow(grp(P,o=>stTxt(o.of)),cs);
+  omBars('omTp',grp(P,o=>o.tipo),cs,'omY',8);
+  omBars('omCli',grp(P,o=>o.cli.replace(/[\s\-.,]+$/,'')),cs,'omC',8);
+  omBars('omResp',grp(P,o=>o.resp),cs,'omR',8);
   $('omLg').innerHTML=cs.filter(c=>A.some(o=>o.cat===c)).map(n=>`<span><i style="background:${col(n)}"></i>${n}</span>`).join('');
   const ult=OM.map(o=>o.ab).filter(Boolean).sort().pop();
   $('omN').textContent=`Fonte: relatório de O.M. do sistema (${OMFONTE||'planilha'}) · última O.M. aberta em ${fdh(ult)}. Todos os números seguem o filtro de datas (pela data de abertura) e o de equipamento.`;
