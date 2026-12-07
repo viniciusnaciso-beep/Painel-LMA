@@ -609,7 +609,7 @@ document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.clo
   tip.innerHTML=t.getAttribute('data-tip');const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;
   if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;tip.style.left=x+'px';tip.style.top=y+'px';tip.style.opacity=1});
 
-$('pos').textContent='atualizado em '+(ATUALIZADO_EM||'');$('pos2').textContent='Atualizado em '+(ATUALIZADO_EM||'')+' · atualização automática a cada 15 min';
+$('pos').textContent='atualizado em '+(ATUALIZADO_EM||'');$('pos2').textContent='Atualizado em '+(ATUALIZADO_EM||'')+' · atualização automática a cada 5 min';
 try{const h=decodeURIComponent(location.hash.slice(1));if(CATS.some(c=>c[0]===h))cat=h}catch(e){}
 chips();render();
 if(/^https?:/.test(location.protocol))setTimeout(()=>location.reload(),5*60*1000);
