@@ -177,30 +177,30 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 @media (max-width:760px){.kpis,#kpi2{grid-template-columns:repeat(2,minmax(0,1fr))}.s3,.s6,.p3{grid-column:1/-1}.brand{padding:1rem}}
 @media (min-width:2000px){.cc .plot{height:15rem}}
 
-/* =====================  TEMA BALOC / GRUPO LMA  ===================== */
+/* =====================  TEMA AZUL / CINZA - GRUPO LMA  ===================== */
 :root{
-  --brand:#F4511E;--brand-d:#D9420F;--brand-l:#FF8A5C;--char:#2F3033;--char2:#3A3B3F;
-  --bg:#F3F3F2;--panel:#fff;--ink:#1F2023;--ink2:#5C5E63;--ink3:#8E9096;--line:#E4E4E2;--line2:#EFEFED;--bar:#3A3B3F;--track:#EDEDEB;
-  --ger:#F4511E;--pla:#2F3540;--emp:#F2A900;
+  --brand:#3E6FB8;--brand-d:#2C5591;--brand-l:#9DBCE6;--char:#2A3242;--char2:#353E50;
+  --bg:#F1F3F6;--panel:#fff;--ink:#1B2230;--ink2:#556071;--ink3:#8A93A3;--line:#E0E4EA;--line2:#ECEFF3;--bar:#353E50;--track:#E9EDF2;
+  --ger:#3E6FB8;--pla:#4A5263;--emp:#9DBCE6;
   --f-d:'DM Sans',system-ui,sans-serif;--f-b:'DM Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;
   --r:6px;
 }
 body{background:var(--bg)}
 .num,.kpi .v,.mv,.qt{font-family:var(--f-d)!important;letter-spacing:-.02em}
 
-/* faixa superior laranja */
-.strip{background:var(--brand);color:#fff;font:600 .8rem var(--f-b)}
+/* faixa superior azul */
+.strip{background:var(--brand-d);color:#fff;font:600 .8rem var(--f-b)}
 .strip .in{max-width:2400px;margin:0 auto;padding:.45rem clamp(14px,2vw,44px);display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .strip b{font-weight:700}
 
 /* topo escuro */
 .hero{background:
-   radial-gradient(1200px 500px at 85% 20%,rgba(244,81,30,.22),transparent 60%),
+   radial-gradient(1200px 500px at 85% 20%,rgba(62,111,184,.30),transparent 60%),
    repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,transparent 2px 22px),
-   linear-gradient(180deg,#3A3B3F,#26272A);color:#fff}
+   linear-gradient(180deg,#2A3242,#1A202B);color:#fff}
 .hero .in{max-width:2400px;margin:0 auto;padding:clamp(14px,1.4vw,26px) clamp(14px,2vw,44px) clamp(22px,2.4vw,40px)}
 .hero .brand{background:transparent;padding:0 0 1.1rem;border-radius:0;border-bottom:1px solid rgba(255,255,255,.12)}
-.eyebrow{font:600 .74rem var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--brand)}
+.eyebrow{font:600 .74rem var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--brand-l)}
 .hero header.top{margin-top:1.6rem;align-items:flex-end}
 .hero h1{font:800 clamp(1.9rem,2.4vw,2.9rem)/1.05 var(--f-d);letter-spacing:-.02em;color:#fff;margin:.45rem 0 0}
 .hero h1 em{font-style:normal;color:var(--brand-l)}
@@ -212,8 +212,8 @@ body{background:var(--bg)}
 .hero .dr label{color:rgba(255,255,255,.75)}
 .hero .dr input{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:4px;color-scheme:dark;padding:.45rem .7rem}
 
-/* faixa laranja de números */
-.band{background:var(--brand);color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08)}
+/* faixa azul de números */
+.band{background:linear-gradient(100deg,var(--brand),var(--brand-d));color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08)}
 .band .in{max-width:2400px;margin:0 auto;padding:clamp(16px,1.6vw,28px) clamp(14px,2vw,44px)}
 .band .slabel{color:rgba(255,255,255,.85);margin:0 0 .4rem}
 .band .slabel::after{background:rgba(255,255,255,.3)}
@@ -241,7 +241,7 @@ body{background:var(--bg)}
 .kpi .v{font-weight:800}
 .panel{border-radius:var(--r);border-color:var(--line);box-shadow:0 1px 2px rgba(0,0,0,.03)}
 .panel h2{font:700 1.05rem var(--f-d);letter-spacing:-.01em}
-.panel h2::before{content:"";width:.55rem;height:.55rem;background:var(--brand);border-radius:1px;flex:none;box-shadow:.32rem -.32rem 0 -.08rem rgba(244,81,30,.45)}
+.panel h2::before{content:"";width:.55rem;height:.55rem;background:var(--brand);border-radius:1px;flex:none;box-shadow:.32rem -.32rem 0 -.08rem rgba(62,111,184,.4)}
 .panel h2 .dot+*,.panel h2 .dot{margin-left:0}
 .panel h2:has(.dot)::before{display:none}
 .btn{border-radius:4px;font-weight:600}
