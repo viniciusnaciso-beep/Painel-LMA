@@ -177,6 +177,34 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 @media (max-width:760px){.kpis,#kpi2{grid-template-columns:repeat(2,minmax(0,1fr))}.s3,.s6,.p3{grid-column:1/-1}.brand{padding:1rem}}
 @media (min-width:2000px){.cc .plot{height:15rem}}
 
+/* ---- detalhes ---- */
+.kpi{position:relative;display:flex;flex-direction:column}
+.kpi>.n{margin-bottom:.7rem}
+.det{margin-top:auto;align-self:flex-start;background:transparent;border:1px solid var(--line);color:var(--brand);font:600 .76rem var(--f-b);padding:.32rem .7rem;border-radius:4px;cursor:pointer}
+.det:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+.band .det{border-color:rgba(255,255,255,.5);color:#fff}
+.band .det:hover{background:#fff;color:var(--brand-d);border-color:#fff}
+#md{position:fixed;inset:0;background:rgba(15,22,35,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:4vh 2vw;backdrop-filter:blur(2px)}
+#md[hidden]{display:none}
+.mdc{background:#fff;border-radius:8px;width:min(1400px,96vw);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+.mdh{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;padding:1.1rem 1.4rem;border-bottom:1px solid var(--line);border-top:4px solid var(--brand)}
+.mdh h3{font:800 1.35rem var(--f-d);margin:.2rem 0 .15rem;color:var(--ink)}
+.mdh p{color:var(--ink2);font-size:.85rem;margin:0}
+.mda{display:flex;gap:.5rem;align-items:center}
+.mdx{border:0;background:var(--line2);width:2.2rem;height:2.2rem;border-radius:50%;cursor:pointer;font-size:1rem;color:var(--ink2)}
+.mdx:hover{background:var(--brand);color:#fff}
+.mdb{overflow:auto;padding:0 1.4rem 1.2rem}
+.dt{width:100%;border-collapse:collapse;font-size:.85rem}
+.dt th{position:sticky;top:0;background:#fff;text-align:left;font:700 .68rem var(--f-b);text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);padding:.9rem .6rem .5rem;border-bottom:2px solid var(--line);white-space:nowrap}
+.dt td{padding:.6rem;border-bottom:1px solid var(--line2);vertical-align:top}
+.dt tr:hover td{background:#F6F8FB}
+.dt .r{text-align:right;font-variant-numeric:tabular-nums}
+.dt .cl{min-width:12rem}
+.dt .eqd{color:var(--ink3);font-size:.76rem;margin-top:.2rem;max-width:22rem}
+.dt .atr{color:var(--bad);font-weight:700}
+.dt a{color:var(--brand);font-weight:600;white-space:nowrap;text-decoration:none}
+.dt a:hover{text-decoration:underline}
+.vazio{padding:2rem 0;color:var(--ink2)}
 /* =====================  TEMA AZUL / CINZA - GRUPO LMA  ===================== */
 :root{
   --brand:#3E6FB8;--brand-d:#2C5591;--brand-l:#9DBCE6;--char:#2A3242;--char2:#353E50;
@@ -224,7 +252,7 @@ body{background:var(--bg)}
 .band .kpi .l .i{color:rgba(255,255,255,.8)}
 .band .kpi .v{color:#fff;font-weight:800;font-size:clamp(2.4rem,3vw,3.6rem);line-height:1;margin:.35rem 0 .3rem}
 .band .kpi .n{color:rgba(255,255,255,.88);font-weight:500}
-.band .per{display:inline-block;font:600 .66rem var(--mono);letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:3px;padding:.15rem .45rem;margin-bottom:.5rem}
+.band .per{display:inline-block;align-self:flex-start;font:600 .66rem var(--mono);letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:3px;padding:.15rem .45rem;margin-bottom:.5rem}
 .band .pill{background:rgba(255,255,255,.2)!important;color:#fff!important}
 @media (max-width:1280px){.band .kpi:nth-child(3n+1){border-left:0;padding-left:0}.band .kpi{padding-top:1rem;padding-bottom:1rem}}
 @media (max-width:860px){.band .kpi{border-left:0;padding-left:0}}
@@ -316,6 +344,10 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
 <footer id="foot"></footer>
 </div>
 <div id="tip" role="tooltip"></div>
+<div id="md" hidden><div class="mdc" role="dialog" aria-modal="true" aria-labelledby="mdT">
+  <div class="mdh"><div><div class="eyebrow">Detalhes</div><h3 id="mdT"></h3><p id="mdS"></p></div>
+  <div class="mda"><button type="button" class="btn" id="mdCsv">Exportar CSV</button><button type="button" class="mdx" id="mdX" aria-label="Fechar">✕</button></div></div>
+  <div class="mdb" id="mdB"></div></div></div>
 
 <script>
 const ATUALIZADO_EM=/*QUANDO*/'';
@@ -436,7 +468,8 @@ function sit(c){
 }
 
 /* ---------- render ---------- */
-const kpi=(l,v,u,n,st,info)=>`<div class="kpi ${st||''}"><div class="l"><span>${l}</span>${info?`<span class="i" data-tip="${esc(info)}">ⓘ</span>`:''}</div><div class="v">${v}${u?`<small>${u}</small>`:''}</div><div class="n">${n||''}</div></div>`;
+const DET={};
+const kpi=(l,v,u,n,st,info,det)=>`<div class="kpi ${st||''}"><div class="l"><span>${l}</span>${info?`<span class="i" data-tip="${esc(info)}">ⓘ</span>`:''}</div><div class="v">${v}${u?`<small>${u}</small>`:''}</div><div class="n">${n||''}</div>${det?`<button type="button" class="det" data-det="${det}">Ver detalhes <span aria-hidden="true">→</span></button>`:''}</div>`;
 /* período escolhido (De/Até) */
 const dstr=t=>new Date(t).toLocaleDateString('sv-SE');
 let dIni=dstr(NOW-6*DAY),dFim=TODAY,FROM=0,TO=0;
@@ -454,13 +487,21 @@ function render(){
   document.querySelectorAll('.lp').forEach(e=>e.textContent=LIMITE_PARADO);
   $('lbl2').textContent='Desempenho e riscos · '+perTxt();
 
+  const cad=A.filter(c=>inPer(c.tCri));
+  Object.assign(DET,{
+    cad:{t:'Clientes cadastrados no período',k:'Criado em',f:c=>c.tCri,rows:cad},
+    and:{t:'Entregas em andamento',k:'Data prevista',rows:andamento},
+    conc:{t:'Entregas concluídas',k:'Entregue em',f:c=>c.tEnt,rows:conc},
+    hoje:{t:'Para entregar hoje',k:'Data prevista',rows:hoje},
+    dand:{t:'Desmobilizações em andamento',k:'Retirada prevista',rows:desmAnd},
+    dok:{t:'Desmobilizações concluídas no período',k:'Concluída em',f:c=>c.t9,rows:desmOk}});
   $('kpi1').innerHTML=[
-    kpi('Clientes cadastrados',A.filter(c=>inPer(c.tCri)).length,'',`cards criados no período · ${A.length} no quadro`,'','Cards de cliente criados no Trello dentro do intervalo de datas escolhido (modelos ficam de fora).'),
-    kpi('Entregas em andamento',andamento.length,'',`de ${R.length} entregas no quadro`),
-    kpi('Entregas concluídas',conc.length,'',R.length?pct(conc.length,R.length)+'% das remessas':''),
-    kpi('Para entregar hoje',hoje.length,'',hoje.length?'pendentes hoje':'nada previsto para hoje',hoje.length?'warn':''),
-    kpi('Desmobilizações em andamento',desmAnd.length,'',desmAnd.length?`${cnt(desmAnd,c=>c.desmAtr)} com data de retirada vencida`:'nenhuma retirada pendente',cnt(desmAnd,c=>c.desmAtr)?'warn':'','Cards em “Desmobilização” que ainda não foram concluídos.'),
-    kpi('Desmobilizações concluídas no período',desmOk.length,'',(avg(desmOk.map(c=>c.tDesm).filter(v=>v!=null))!=null?`média de ${f1(avg(desmOk.map(c=>c.tDesm).filter(v=>v!=null)))} dias para retirar`:'no período do filtro'),'','Desmobilizações que entraram em “Desmobilização Concluída” dentro do período escolhido no filtro De/Até.'),
+    kpi('Clientes cadastrados',A.filter(c=>inPer(c.tCri)).length,'',`cards criados no período · ${A.length} no quadro`,'','Cards de cliente criados no Trello dentro do intervalo de datas escolhido (modelos ficam de fora).','cad'),
+    kpi('Entregas em andamento',andamento.length,'',`de ${R.length} entregas no quadro`,'','','and'),
+    kpi('Entregas concluídas',conc.length,'',R.length?pct(conc.length,R.length)+'% das remessas':'','','','conc'),
+    kpi('Para entregar hoje',hoje.length,'',hoje.length?'pendentes hoje':'nada previsto para hoje',hoje.length?'warn':'','','hoje'),
+    kpi('Desmobilizações em andamento',desmAnd.length,'',desmAnd.length?`${cnt(desmAnd,c=>c.desmAtr)} com data de retirada vencida`:'nenhuma retirada pendente',cnt(desmAnd,c=>c.desmAtr)?'warn':'','Cards em “Desmobilização” que ainda não foram concluídos.','dand'),
+    kpi('Desmobilizações concluídas no período',desmOk.length,'',(avg(desmOk.map(c=>c.tDesm).filter(v=>v!=null))!=null?`média de ${f1(avg(desmOk.map(c=>c.tDesm).filter(v=>v!=null)))} dias para retirar`:'no período do filtro'),'','Desmobilizações que entraram em “Desmobilização Concluída” dentro do período escolhido no filtro De/Até.','dok'),
   ].join('');
   {const nd=Math.round((TO-FROM)/DAY),tg=`Intervalo ${nd} ${nd===1?'dia':'dias'}`;
    $('lblOp').textContent='Operação agora · '+perTxt();
@@ -474,10 +515,14 @@ function render(){
   const atr=cnt(A,c=>c.atrasada),datr=cnt(A,c=>c.desmAtr),par=cnt(A,c=>c.parado);
   const semHist='disponível após rodar o novo atualizar_painel.py';
   const delta=ent.length-entAnt.length;
+  Object.assign(DET,{
+    ent:{t:'Entregas finalizadas no período',k:'Entregue em',f:c=>c.tEnt,rows:ent},
+    atr:{t:'Atrasadas (entregas e retiradas com data vencida)',k:'Data prevista',rows:A.filter(c=>c.atrasada||c.desmAtr)},
+    par:{t:'Clientes sem movimentação',k:'Data prevista',rows:A.filter(c=>c.parado).sort((a,b)=>b.diasEtapa-a.diasEtapa),keep:1}});
   $('kpi2').innerHTML=[
-    kpi('Entregas no período',TEM_HIST?ent.length:'–','',TEM_HIST?(entAnt.length?`<span class="pill ${delta>=0?'good':'bad'}">${delta>=0?'▲':'▼'} ${Math.abs(pct(delta,entAnt.length))}%</span> vs. período anterior (${entAnt.length})`:'sem base no período anterior'):semHist),
-    kpi('Atrasadas',atr+datr,'',`${atr} entregas · ${datr} retiradas com data vencida`,atr+datr?'bad':'good'),
-    kpi('Clientes sem movimentação',par,'',`parados na mesma etapa há mais de ${LIMITE_PARADO} dias`,par?'warn':'good','Cards abertos (exceto Leads) que não mudam de etapa há mais de '+LIMITE_PARADO+' dias. A lista completa está mais abaixo.')
+    kpi('Entregas no período',TEM_HIST?ent.length:'–','',TEM_HIST?(entAnt.length?`<span class="pill ${delta>=0?'good':'bad'}">${delta>=0?'▲':'▼'} ${Math.abs(pct(delta,entAnt.length))}%</span> vs. período anterior (${entAnt.length})`:'sem base no período anterior'):semHist,'','','ent'),
+    kpi('Atrasadas',atr+datr,'',`${atr} entregas · ${datr} retiradas com data vencida`,atr+datr?'bad':'good','','atr'),
+    kpi('Clientes sem movimentação',par,'',`parados na mesma etapa há mais de ${LIMITE_PARADO} dias`,par?'warn':'good','Cards abertos (exceto Leads) que não mudam de etapa há mais de '+LIMITE_PARADO+' dias.','par')
   ].join('');
 
   pies(A,from);
@@ -600,6 +645,42 @@ function chips(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('.chip');if(b){cat=b.dataset.k;try{history.replaceState(null,'',cat==='all'?location.pathname:'#'+encodeURIComponent(cat))}catch(x){}chips();render();return}
 });
+/* ---------- detalhes dos cards ---------- */
+const fdt=t=>t?new Date(t).toLocaleDateString('pt-BR'):'–';
+const fdata=s=>s?`${s.slice(8,10)}/${s.slice(5,7)}/${s.slice(0,4)}`:'–';
+let detAtual=null;
+function abrirDet(key){
+  const d=DET[key];if(!d)return;detAtual=d;
+  const rows=d.keep?d.rows.slice():d.rows.slice().sort((a,b)=>{const x=d.f?d.f(a):a.data,y=d.f?d.f(b):b.data;return x==null?1:y==null?-1:(x<y?-1:x>y?1:0)});
+  if(d.f)rows.reverse();
+  d.view=rows;
+  $('mdT').textContent=d.t;
+  $('mdS').textContent=`${rows.length} ${rows.length===1?'card':'cards'} · ${cat==='all'?'todos os equipamentos':cat} · ${perTxt()}`;
+  $('mdB').innerHTML=rows.length?`<table class="dt"><thead><tr><th>Cliente</th><th>Equipamento</th><th>Fluxo</th><th>Etapa atual</th><th>${esc(d.k)}</th><th class="r">Dias na etapa</th><th>Turno</th><th>Responsável</th><th></th></tr></thead><tbody>${rows.map(c=>{
+      const atr=(c.atrasada||c.desmAtr),kv=d.f?fdt(d.f(c)):fdata(c.data);
+      return `<tr><td class="cl"><b>${esc(c.cli)}</b>${c.urg?' <span class="pill bad">URGENTE</span>':''}</td>
+      <td>${c.cat?catTag(c.cat):'–'}<div class="eqd">${esc(c.eq||'')}${c.kva?` · ${c.kva} kVA`:''}${c.dias?` · ${c.dias} dias`:''}</div></td>
+      <td>${c.fluxo==='desmob'?'Retirada':'Entrega'}</td>
+      <td>${esc(c.etapa)}</td>
+      <td class="${atr&&!d.f?'atr':''}">${kv}${atr&&!d.f?' <span class="pill bad">vencida</span>':''}</td>
+      <td class="r ${c.diasEtapa>LIMITE_PARADO&&isOpen(c)?'atr':''}">${c.diasEtapa!=null?f1(c.diasEtapa):'–'}</td>
+      <td>${esc(c.turno||'–')}</td><td>${esc(c.resp||'–')}</td>
+      <td>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">Abrir no Trello ↗</a>`:''}</td></tr>`}).join('')}</tbody></table>`
+    :'<p class="vazio">Nenhum card nesta situação para o filtro escolhido.</p>';
+  $('md').hidden=false;document.body.style.overflow='hidden';$('mdX').focus();
+}
+function fecharDet(){$('md').hidden=true;document.body.style.overflow=''}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.det');if(b){abrirDet(b.dataset.det);return}
+  if(e.target.id==='md'||e.target.closest('#mdX'))fecharDet();
+  if(e.target.closest('#mdCsv')&&detAtual){
+    const L=[['Cliente','Equipamento','Descrição','Fluxo','Etapa',detAtual.k,'Dias na etapa','Turno','Responsável','Trello']]
+      .concat(detAtual.view.map(c=>[c.cli,c.cat||'',c.eq||'',c.fluxo==='desmob'?'Retirada':'Entrega',c.etapa,detAtual.f?fdt(detAtual.f(c)):fdata(c.data),c.diasEtapa!=null?f1(c.diasEtapa):'',c.turno||'',c.resp||'',c.url||'']));
+    const csv='\ufeff'+L.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='lma-'+detAtual.t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-')+'.csv';a.click();
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('md').hidden)fecharDet()});
 const syncRange=()=>{$('dIni').value=dIni;$('dFim').value=dFim;setRange()};
 $('dIni').onchange=e=>{if(!e.target.value)return;dIni=e.target.value;if(dIni>dFim)dFim=dIni;syncRange();render()};
 $('dFim').onchange=e=>{if(!e.target.value)return;dFim=e.target.value;if(dFim<dIni)dIni=dFim;syncRange();render()};
