@@ -283,38 +283,98 @@ def _baixar(url):
         return r.read()
 
 
-def ler_om():
-    """Lê o relatório de O.M.; devolve (lista, nome da fonte). Nunca derruba o painel."""
+def _parse_om(conteudo, nome):
+    """Converte o conteúdo de uma planilha em lista de O.M. (vazia se o formato não bater)."""
+    linhas = _xlsx_linhas(conteudo) if conteudo[:2] == b'PK' else _csv_linhas(conteudo)
+    if not linhas:
+        return []
+    cab = [str(c or '').strip() for c in linhas[0]]
+    idx = {c: i for i, c in enumerate(cab)}
+    falta = [c for c in ('Número', 'Dt. abertura', 'Cliente', 'Equipamento', 'O') if c not in idx]
+    if falta:
+        print(f'  ! {nome} ignorada: faltam as colunas {falta}')
+        return []
+    oms = []
+    for lin in linhas[1:]:
+        g = lambda c: lin[idx[c]] if c in idx and idx[c] < len(lin) else None
+        if not g('Número'):
+            continue
+        o = {k: (str(g(c)).strip() if g(c) not in (None, '') else '') for c, k in _TEXTOS.items()}
+        o['n'] = re.sub(r'\.0$', '', o['n'])
+        o.update({k: _data(g(c)) for c, k in _DATAS.items()})
+        o['pat'] = re.sub(r'\s+SN:.*$', '', o['pat'])
+        o['cat'] = _cat_om(o['eq'], o['pat'])
+        oms.append(o)
+    return oms
+
+
+def _versoes_planilhas(pasta):
+    """Todas as versões das planilhas, da mais antiga para a mais nova.
+
+    Usa o histórico do Git: cada upload (mesmo com o mesmo nome de arquivo) é uma versão.
+    Sem Git (rodando no computador), usa os arquivos da pasta.
+    """
+    import subprocess
+    raiz = pasta.parent
+    versoes = []
     try:
+        log = subprocess.run(['git', '-C', str(raiz), 'log', '--reverse', '--format=@%H %ct',
+                              '--name-only', '--diff-filter=AMR', '--', 'planilhas'],
+                             capture_output=True, text=True, timeout=60, check=True).stdout
+        commit = ct = None
+        for ln in log.splitlines():
+            if ln.startswith('@'):
+                commit, ct = ln[1:].split()
+            elif ln.strip() and Path(ln).suffix.lower() in ('.xlsx', '.csv'):
+                r = subprocess.run(['git', '-C', str(raiz), 'show', f'{commit}:{ln.strip()}'],
+                                   capture_output=True, timeout=60)
+                if r.returncode == 0:
+                    versoes.append((int(ct), Path(ln).name, r.stdout))
+    except Exception as e:  # noqa: BLE001
+        print(f'  (histórico do Git indisponível: {e})')
+    # arquivos atuais da pasta (cobrem quem roda sem Git ou alterações ainda não enviadas)
+    for p in sorted(pasta.glob('*')):
+        if p.suffix.lower() in ('.xlsx', '.csv'):
+            versoes.append((int(p.stat().st_mtime), p.name, p.read_bytes()))
+    return versoes
+
+
+def ler_om():
+    """Junta todas as planilhas de O.M. enviadas, sem duplicar.
+
+    Cada O.M. é identificada pelo Número. Se ela aparece em várias planilhas, vale a
+    versão da planilha mais nova (andamento atualizado). O.M. que só existem em
+    planilhas antigas continuam no painel. Nunca derruba o painel.
+    """
+    try:
+        pasta = Path(__file__).with_name('planilhas')
+        versoes = _versoes_planilhas(pasta) if pasta.exists() else []
         url = os.environ.get('OM_URL', '').strip().strip('"').strip("'")
         if url:
-            conteudo, nome = _baixar(url), 'link do Drive'
-        else:
-            pasta = Path(__file__).with_name('planilhas')
-            arqs = sorted([p for p in pasta.glob('*') if p.suffix.lower() in ('.xlsx', '.csv')],
-                          key=lambda p: (p.stat().st_mtime, p.name)) if pasta.exists() else []
-            if not arqs:
-                return [], ''
-            conteudo, nome = arqs[-1].read_bytes(), arqs[-1].name
-        linhas = _xlsx_linhas(conteudo) if conteudo[:2] == b'PK' else _csv_linhas(conteudo)
-        cab = [str(c or '').strip() for c in linhas[0]]
-        idx = {c: i for i, c in enumerate(cab)}
-        falta = [c for c in ('Número', 'Dt. abertura', 'Cliente', 'Equipamento', 'O') if c not in idx]
-        if falta:
-            print(f'  ! Relatório de O.M. ignorado: faltam as colunas {falta}')
+            versoes.append((int(datetime.now().timestamp()), 'link do Drive', _baixar(url)))
+        if not versoes:
             return [], ''
-        oms = []
-        for lin in linhas[1:]:
-            g = lambda c: lin[idx[c]] if c in idx and idx[c] < len(lin) else None
-            if not g('Número'):
+        # ordena por data do envio; empate → a planilha que chega mais longe nas datas
+        lidas = []
+        for ct, nome, conteudo in versoes:
+            try:
+                oms = _parse_om(conteudo, nome)
+            except Exception as e:  # noqa: BLE001
+                print(f'  ! Não consegui ler {nome}: {e}')
                 continue
-            o = {k: (str(g(c)).strip() if g(c) not in (None, '') else '') for c, k in _TEXTOS.items()}
-            o['n'] = re.sub(r'\.0$', '', o['n'])
-            o.update({k: _data(g(c)) for c, k in _DATAS.items()})
-            o['pat'] = re.sub(r'\s+SN:.*$', '', o['pat'])
-            o['cat'] = _cat_om(o['eq'], o['pat'])
-            oms.append(o)
-        print(f'  {len(oms)} ordens de manutenção lidas ({nome})')
+            if oms:
+                ate = max((o[k] or '') for o in oms for k in ('ab', 'en', 'fe'))
+                lidas.append((ct, ate, nome, oms))
+        if not lidas:
+            return [], ''
+        lidas.sort(key=lambda x: (x[0], x[1]))
+        todas = {}
+        for _, _, _, oms in lidas:
+            for o in oms:
+                todas[o['n']] = o
+        oms = sorted(todas.values(), key=lambda o: o['ab'] or '', reverse=True)
+        nome = lidas[-1][2]
+        print(f'  {len(lidas)} planilha(s) de O.M. lidas; {len(oms)} O.M. únicas (mais recente: {nome})')
         return oms, nome
     except Exception as e:  # noqa: BLE001
         print(f'  ! Não consegui ler o relatório de O.M.: {e}')
