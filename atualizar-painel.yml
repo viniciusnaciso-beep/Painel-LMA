@@ -1,0 +1,68 @@
+# Atualiza o Painel LMA a partir do Trello e publica no GitHub Pages.
+# O disparo a cada 5 minutos é feito pelo cron-job.org (workflow_dispatch).
+# Para rodar na hora: aba Actions > "Atualizar painel" > Run workflow.
+# Relatório de O.M.: link do Drive no secret OM_URL ou arquivo na pasta planilhas/.
+name: Atualizar painel
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Baixar arquivos
+        uses: actions/checkout@v5
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Gerar painel com os dados do Trello
+        env:
+          TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
+          TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
+          TRELLO_BOARD_ID: ${{ secrets.TRELLO_BOARD_ID }}
+          OM_URL: ${{ secrets.OM_URL }}
+          TZ: America/Sao_Paulo
+        run: |
+          python atualizar_painel.py
+          mkdir -p _site
+          cp painel.html _site/index.html
+          touch _site/.nojekyll
+
+      - name: Configurar Pages
+        uses: actions/configure-pages@v5
+
+      - name: Enviar site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: Publicar
+        id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Aguardar antes de tentar de novo
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - name: Publicar (2ª tentativa)
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4

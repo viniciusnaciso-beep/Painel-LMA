@@ -205,6 +205,19 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 .mt .r{text-align:right}.mt .mm{text-transform:capitalize;font-weight:700}.mt .tt{font-weight:800}
 .mt .pos{color:var(--good)}.mt .neg{color:var(--bad)}.mt .mv0{color:var(--ink3)}
 .mt tbody tr:first-child td{background:#F6F8FB}
+/* ---- manutenção (O.M.) ---- */
+#kpiOM .kpi{border-top:3px solid var(--brand)}
+#kpiOM .kpi.bad{border-top-color:var(--bad);box-shadow:none}
+#kpiOM .kpi.warn{border-top-color:#E0A100;box-shadow:none}
+.omhb{gap:.45rem}
+.omhb .r{grid-template-columns:minmax(9rem,15rem) 1fr 2.6rem;cursor:pointer;border-radius:4px;padding:.2rem .3rem}
+.omhb .r:hover{background:#F3F6FA}
+.omhb .lab{font-size:.82rem;line-height:1.2;min-width:0}
+.omhb .lab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.omhb .tr{background:var(--track);border-radius:4px}
+.omhb .vz{color:var(--ink3);font-size:.85rem;padding:1rem 0}
+.dt .sm{display:block;color:var(--ink3);font-size:.74rem;margin-top:.15rem}
+#omN{margin-top:-.2rem}
 /* ---- detalhes ---- */
 .kpi{position:relative;display:flex;flex-direction:column}
 .kpi>.n{margin-bottom:.7rem}
@@ -368,6 +381,18 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
   </div>
 </section>
 
+<div id="omSec" hidden>
+<div class="slabel" id="lblOM">Manutenção · ordens de manutenção</div>
+<section class="kpis" id="kpiOM"></section>
+<section class="g">
+  <div class="panel s6"><div class="ph"><div><h2>Onde estão as O.M. abertas no período</h2><p class="d">Etapa atual na oficina. Clique numa barra para ver as ordens.</p></div></div><div class="hb omhb" id="omEt"></div></div>
+  <div class="panel s6"><div class="ph"><div><h2>Tipo de O.M. por equipamento</h2><p class="d">Corretivas, preventivas, pinturas e inspeções abertas no período.</p></div><div class="legend" id="omLg"></div></div><div class="hb omhb" id="omTp"></div></div>
+  <div class="panel s6"><div class="ph"><div><h2>Clientes com mais O.M.</h2><p class="d">Os 8 clientes que mais abriram ordens no período: sinal de equipamento com problema recorrente.</p></div></div><div class="hb omhb" id="omCli"></div></div>
+  <div class="panel s6"><div class="ph"><div><h2>Responsáveis pela execução</h2><p class="d">Carga de ordens por responsável no período.</p></div></div><div class="hb omhb" id="omResp"></div></div>
+</section>
+<div class="d" id="omN"></div>
+</div>
+
 <footer id="foot"></footer>
 </div>
 <div id="tip" role="tooltip"></div>
@@ -379,6 +404,8 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
 <script>
 const ATUALIZADO_EM=/*QUANDO*/'';
 const D=/*DATA*/[];
+const OM=/*OM*/[];
+const OMFONTE=/*OMFONTE*/'';
 const ETAPAS=/*ETAPAS*/[];
 
 /* ---------- configuração ---------- */
@@ -405,7 +432,7 @@ const ymd=t=>new Date(t).toLocaleDateString('sv-SE');
 const dm=s=>s?`${s.slice(8,10)}/${s.slice(5,7)}`:'–';
 const diasEntre=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/DAY);
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const col=c=>{const k=CATS.find(x=>x[0]===c);return k?`var(${k[1]})`:'var(--bar)'};
+const col=c=>{const k=CATS.find(x=>x[0]===c);return k?`var(${k[1]})`:c==='Outros'?'#C3C9D2':'var(--bar)'};
 const isCanc=c=>/cancel/i.test(c.etapa);
 const isDone=c=>c.done||/conclu|finaliz/i.test(c.etapa);
 const isOpen=c=>!isDone(c)&&!isCanc(c);
@@ -560,6 +587,7 @@ function render(){
   const ds=[];for(let t=Math.max(FROM,TO-30*DAY);t<=TO;t+=DAY)ds.push(dstr(t));
   $('ativ').innerHTML=columns(ds.map(d=>{const L=A.filter(c=>c.ativ===d),v={};CATS.forEach(([n])=>v[n]=cnt(L,c=>c.cat===n));return{label:dm(d),vals:v,tip:`<b>${dm(d)}</b><br>${L.length} ${L.length===1?'cliente':'clientes'}`}}),CATS.map(([n,v])=>({k:n,c:`var(${v})`})));
   tabela();
+  renderOM();
   $('foot').innerHTML=`Fonte: API do Trello (${D.length} clientes; cada cartão do quadro é um cliente e os cartões modelo ficam de fora). Cliente concluído é o que está com a data de entrega marcada como cumprida ou em etapa de conclusão. `+
     `<b>Lead time</b> = dias entre a entrada em “Orçamentos Aprovados” e em “Entrega Finalizada”. <b>No prazo</b> = entrada em “Entrega Finalizada” até a data escrita no nome do card. `+
     `<b>Parado</b> = card aberto (exceto Leads) há mais de ${LIMITE_PARADO} dias na mesma etapa.`+(TEM_HIST?'':' <b>Atenção:</b> estes dados vieram sem o histórico de movimentação dos cards; rode o novo atualizar_painel.py para preencher lead time, eficiência e tendências.');
@@ -687,12 +715,82 @@ function chips(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('.chip');if(b){cat=b.dataset.k;try{history.replaceState(null,'',cat==='all'?location.pathname:'#'+encodeURIComponent(cat))}catch(x){}chips();render();return}
 });
+/* ---------- manutenção: relatório de O.M. do sistema ---------- */
+const omT=s=>s?Date.parse(s):null;
+const omFech=o=>/^F\b/i.test(o.of)||!!o.fe;
+const omConcl=o=>!!o.en||/^[67]\b/.test(o.of);
+const omOficina=o=>!omFech(o)&&!omConcl(o);
+const LIMITE_OM=3;
+const omIdade=o=>o.ab?(NOW-omT(o.ab))/DAY:0;
+const omAtras=o=>omOficina(o)&&omIdade(o)>LIMITE_OM;
+const durH=o=>o.en&&o.ab?Math.max(0,(omT(o.en)-omT(o.ab))/36e5):null;
+const fdur=h=>h==null?'–':h<24?`${f1(h)} h`:`${f1(h/24)} dias`;
+const fdh=s=>s?`${s.slice(8,10)}/${s.slice(5,7)} ${s.slice(11,16)}`:'–';
+const stTxt=s=>String(s||'—').replace(/^(\w+)\s*-\s*/,'$1 · ');
+function omBars(id,grupos,cs,keyP,ordem){
+  let G=Object.entries(grupos);G=ordem?G.sort(ordem):G.sort((a,b)=>b[1].length-a[1].length);
+  const max=Math.max(1,...G.map(g=>g[1].length));
+  $(id).innerHTML=G.length?G.map(([nome,rows],i)=>{const k=keyP+i;DET[k]={om:1,t:nome,rows};
+    return `<div class="r omr" data-det="${k}" data-tip="<b>${esc(nome)}</b><br>${cs.filter(c=>rows.some(o=>o.cat===c)).map(c=>`${c}: ${rows.filter(o=>o.cat===c).length}`).join('<br>')}"><div class="lab"><span>${esc(nome)}</span></div>
+      <div class="tr"><div style="display:flex;gap:2px;width:${rows.length/max*100}%">${cs.map(c=>{const n=rows.filter(o=>o.cat===c).length;return n?`<i style="flex-grow:${n};background:${col(c)}"></i>`:''}).join('')}</div></div><div class="val">${rows.length}</div></div>`}).join('')
+    :'<div class="vz">Nenhuma O.M. no período.</div>';
+}
+function renderOM(){
+  if(!OM.length){$('omSec').hidden=true;return}
+  $('omSec').hidden=false;
+  const cs=[...CATS.map(c=>c[0]),'Outros'].filter(c=>cat==='all'||c===cat);
+  const A=OM.filter(o=>cat==='all'||o.cat===cat), P=A.filter(o=>inPer(omT(o.ab)));
+  const ofi=A.filter(omOficina), atr=ofi.filter(omAtras);
+  const agu=A.filter(o=>!omFech(o)&&omConcl(o)), prop=agu.filter(o=>/proposta/i.test(o.co));
+  const fech=A.filter(o=>o.fe&&inPer(omT(o.fe)));
+  const ent=P.filter(o=>durH(o)!=null), mh=ent.length?ent.reduce((s,o)=>s+durH(o),0)/ent.length:null;
+  const man=A.filter(o=>!omFech(o)&&/manuten/i.test(o.st));
+  const ext=P.filter(o=>/extern/i.test(o.io)).length;
+  Object.assign(DET,{
+    omP:{om:1,t:'O.M. abertas no período',rows:P},
+    omO:{om:1,t:'O.M. na oficina agora',rows:ofi},
+    omA:{om:1,t:'O.M. aguardando fechamento',rows:agu},
+    omD:{om:1,t:'Tempo de atendimento (abertura → entrega)',rows:ent.slice().sort((a,b)=>durH(b)-durH(a)),keep:1},
+    omF:{om:1,t:'O.M. fechadas no período',rows:fech},
+    omM:{om:1,t:'Patrimônio em manutenção',rows:man}});
+  $('lblOM').textContent='Manutenção · ordens de manutenção (O.M.) · '+perTxt();
+  $('kpiOM').innerHTML=[
+    kpi('O.M. abertas no período',P.length,'',`${ext} externas · ${P.length-ext} internas`,'','Ordens de manutenção com data de abertura dentro do intervalo escolhido.','omP'),
+    kpi('Na oficina agora',ofi.length,'',atr.length?`${atr.length} abertas há mais de ${LIMITE_OM} dias`:`nenhuma aberta há mais de ${LIMITE_OM} dias`,atr.length?'bad':'','Aguardando liberação, em levantamento ou em execução (etapas 1 a 5).','omO'),
+    kpi('Aguardando fechamento',agu.length,'',`${prop.length} com proposta em elaboração`,agu.length>10?'warn':'','A oficina já concluiu ou entregou o equipamento, mas a O.M. ainda não foi fechada.','omA'),
+    kpi('Tempo médio de atendimento',mh==null?'–':mh<24?f1(mh):f1(mh/24),mh==null?'':mh<24?'h':'dias',`da abertura à entrega · ${ent.length} O.M.`,'','Média entre a data de abertura e a data de entrega do equipamento, nas O.M. abertas no período.','omD'),
+    kpi('Fechadas no período',fech.length,'','com data de fechamento no intervalo','','','omF'),
+    kpi('Patrimônio em manutenção',man.length,'','O.M. abertas com status MANUTENÇÃO',man.length?'warn':'','Equipamentos cujo patrimônio está com status MANUTENÇÃO no sistema.','omM')].join('');
+  const grp=(L,f)=>L.reduce((g,o)=>{const k=f(o)||'—';(g[k]=g[k]||[]).push(o);return g},{});
+  omBars('omEt',grp(P,o=>stTxt(o.of)),cs,'omE',(a,b)=>{const x=a[0].startsWith('F')?'9':a[0],y=b[0].startsWith('F')?'9':b[0];return x.localeCompare(y,'pt-BR',{numeric:true})});
+  omBars('omTp',grp(P,o=>o.tipo),cs,'omY');
+  const gc=grp(P,o=>o.cli.replace(/[\s\-.,]+$/,''));omBars('omCli',Object.fromEntries(Object.entries(gc).sort((a,b)=>b[1].length-a[1].length).slice(0,8)),cs,'omC');
+  const gr=grp(P,o=>o.resp);omBars('omResp',Object.fromEntries(Object.entries(gr).sort((a,b)=>b[1].length-a[1].length).slice(0,8)),cs,'omR');
+  $('omLg').innerHTML=cs.filter(c=>A.some(o=>o.cat===c)).map(n=>`<span><i style="background:${col(n)}"></i>${n}</span>`).join('');
+  const ult=OM.map(o=>o.ab).filter(Boolean).sort().pop();
+  $('omN').textContent=`Fonte: relatório de O.M. do sistema (${OMFONTE||'planilha'}) · última O.M. aberta em ${fdh(ult)}. Todos os números seguem o filtro de datas (pela data de abertura) e o de equipamento.`;
+}
+function tabelaOM(rows){
+  return `<table class="dt"><thead><tr><th>O.M.</th><th>Cliente</th><th>Equipamento</th><th>Tipo</th><th>Oficina</th><th>Comercial</th><th>Abertura</th><th class="r">Aberta há</th><th>Entrega</th><th>Fechamento</th><th class="r">Atendimento</th><th>Responsável</th></tr></thead><tbody>${rows.map(o=>`<tr>
+    <td><b>${esc(o.n)}</b></td><td class="cl"><b>${esc(o.cli)}</b><span class="sm">${esc(o.cid||'')}</span></td>
+    <td>${catTag(o.cat)}<div class="eqd">${esc(o.pat?o.pat+' · ':'')}${esc(o.eq)}</div></td>
+    <td>${esc(o.tipo||'–')}<span class="sm">${esc(o.io||'')}</span></td>
+    <td>${esc(stTxt(o.of))}</td><td>${esc(stTxt(o.co))}</td>
+    <td>${fdh(o.ab)}</td><td class="r ${omAtras(o)?'atr':''}">${omFech(o)?'–':f1(omIdade(o))+' dias'}</td>
+    <td>${fdh(o.en)}</td><td>${fdh(o.fe)}</td><td class="r">${fdur(durH(o))}</td>
+    <td>${esc(o.resp||'–')}<span class="sm">${o.at?'Atendente: '+esc(o.at):''}</span></td></tr>`).join('')}</tbody></table>`;
+}
+
 /* ---------- detalhes dos cards ---------- */
 const fdt=t=>t?new Date(t).toLocaleDateString('pt-BR'):'–';
 const fdata=s=>s?`${s.slice(8,10)}/${s.slice(5,7)}/${s.slice(0,4)}`:'–';
 let detAtual=null;
 function abrirDet(key){
   const d=DET[key];if(!d)return;detAtual=d;
+  if(d.om){const rows=d.keep?d.rows.slice():d.rows.slice().sort((a,b)=>(b.ab||'').localeCompare(a.ab||''));d.view=rows;
+    $('mdT').textContent=d.t;$('mdS').textContent=`${rows.length} ${rows.length===1?'ordem':'ordens'} de manutenção · ${cat==='all'?'todos os equipamentos':cat} · ${perTxt()}`;
+    $('mdB').innerHTML=rows.length?tabelaOM(rows):'<p class="vazio">Nenhuma O.M. nesta situação para o filtro escolhido.</p>';
+    $('md').hidden=false;document.body.style.overflow='hidden';$('mdX').focus();return}
   const rows=d.keep?d.rows.slice():d.rows.slice().sort((a,b)=>{const x=d.f?d.f(a):a.data,y=d.f?d.f(b):b.data;return x==null?1:y==null?-1:(x<y?-1:x>y?1:0)});
   if(d.f)rows.reverse();
   d.view=rows;
@@ -713,8 +811,14 @@ function abrirDet(key){
 }
 function fecharDet(){$('md').hidden=true;document.body.style.overflow=''}
 document.addEventListener('click',e=>{
-  const b=e.target.closest('.det');if(b){abrirDet(b.dataset.det);return}
+  const b=e.target.closest('.det,.omr');if(b){abrirDet(b.dataset.det);return}
   if(e.target.id==='md'||e.target.closest('#mdX'))fecharDet();
+  if(e.target.closest('#mdCsv')&&detAtual&&detAtual.om){
+    const L=[['O.M.','Cliente','Cidade','Tipo equipamento','Patrimônio','Equipamento','Tipo O.M.','Interna/Externa','Oficina','Comercial','Abertura','Aberta há (dias)','Entrega','Fechamento','Atendimento (h)','Responsável','Atendente']]
+      .concat(detAtual.view.map(o=>[o.n,o.cli,o.cid,o.cat,o.pat,o.eq,o.tipo,o.io,o.of,o.co,fdh(o.ab),omFech(o)?'':f1(omIdade(o)),fdh(o.en),fdh(o.fe),durH(o)==null?'':f1(durH(o)),o.resp,o.at]));
+    const csv='\ufeff'+L.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='lma-om-'+detAtual.t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-')+'.csv';a.click();return;
+  }
   if(e.target.closest('#mdCsv')&&detAtual){
     const L=[['Cliente','Equipamento','Descrição','Fluxo','Etapa',detAtual.k,'Dias na etapa','Turno','Responsável','Trello']]
       .concat(detAtual.view.map(c=>[c.cli,c.cat||'',c.eq||'',c.fluxo==='desmob'?'Retirada':'Entrega',c.etapa,detAtual.f?fdt(detAtual.f(c)):fdata(c.data),c.diasEtapa!=null?f1(c.diasEtapa):'',c.turno||'',c.resp||'',c.url||'']));

@@ -193,6 +193,134 @@ def publicar(html):
         print('AVISO: painel gerado, mas o envio ao Netlify falhou:', e)
 
 
+
+# ---------------------------------------------------------------------------
+#  Relatório de O.M. (ordens de manutenção) exportado do sistema
+#  Fonte: variável OM_URL (link de download do OneDrive/Google Drive, guardado
+#  nos Secrets) ou, se não houver, o arquivo mais novo da pasta "planilhas/".
+# ---------------------------------------------------------------------------
+import xml.etree.ElementTree as ET
+from datetime import timedelta
+
+_NS = {'m': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+_DATAS = {'Dt. abertura': 'ab', 'Dt. previsão entrega': 'pe', 'Dt. entrega': 'en', 'Dt. fechamento': 'fe'}
+_TEXTOS = {'Número': 'n', 'Cliente': 'cli', 'Equipamento': 'eq', 'Patr./Núm. série': 'pat', 'Status patrimônio': 'st',
+           'O': 'of', 'C': 'co', 'Tipo O.M.': 'tipo', 'Tipo': 'io', 'Res. execução': 'resp', 'Atendente': 'at', 'Cidade': 'cid'}
+
+
+def _col(ref):
+    n = 0
+    for ch in re.match(r'[A-Z]+', ref).group(0):
+        n = n * 26 + ord(ch) - 64
+    return n - 1
+
+
+def _xlsx_linhas(conteudo):
+    z = zipfile.ZipFile(io.BytesIO(conteudo))
+    ss = []
+    if 'xl/sharedStrings.xml' in z.namelist():
+        for si in ET.fromstring(z.read('xl/sharedStrings.xml')).findall('m:si', _NS):
+            ss.append(''.join(t.text or '' for t in si.iter(f"{{{_NS['m']}}}t")))
+    folha = sorted(n for n in z.namelist() if re.match(r'xl/worksheets/sheet\d+\.xml$', n))[0]
+    linhas = []
+    for row in ET.fromstring(z.read(folha)).iter(f"{{{_NS['m']}}}row"):
+        lin = {}
+        for c in row.findall('m:c', _NS):
+            t, v = c.get('t'), c.find('m:v', _NS)
+            if t == 's' and v is not None:
+                val = ss[int(v.text)]
+            elif t == 'inlineStr':
+                val = ''.join(x.text or '' for x in c.iter(f"{{{_NS['m']}}}t"))
+            else:
+                val = v.text if v is not None else None
+            lin[_col(c.get('r'))] = val
+        if lin:
+            linhas.append([lin.get(i) for i in range(max(lin) + 1)])
+    return linhas
+
+
+def _csv_linhas(conteudo):
+    import csv
+    txt = conteudo.decode('utf-8-sig', errors='replace')
+    sep = ';' if txt.split('\n', 1)[0].count(';') >= txt.split('\n', 1)[0].count(',') else ','
+    return list(csv.reader(io.StringIO(txt), delimiter=sep))
+
+
+def _data(v):
+    if v in (None, ''):
+        return None
+    try:
+        return (datetime(1899, 12, 30) + timedelta(days=float(v))).strftime('%Y-%m-%dT%H:%M')
+    except ValueError:
+        for f in ('%d/%m/%Y %H:%M:%S', '%d/%m/%Y %H:%M', '%d/%m/%Y', '%Y-%m-%d %H:%M:%S', '%Y-%m-%dT%H:%M:%S'):
+            try:
+                return datetime.strptime(str(v).strip(), f).strftime('%Y-%m-%dT%H:%M')
+            except ValueError:
+                pass
+    return None
+
+
+def _cat_om(eq, pat):
+    p = (pat or '').upper()
+    e = sem_acento(eq or '').upper()
+    if p.startswith('GG') or 'GERADOR' in e:
+        return 'Gerador'
+    if p.startswith('PTA') or 'PLATAFORMA' in e:
+        return 'Plataforma'
+    if p.startswith('EM') or re.search(r'EMPILHADEIRA|TRANSPALETEIRA|REBOCADOR|CARREGADOR|BATERIA', e):
+        return 'Empilhadeira'
+    return 'Outros'
+
+
+def _baixar(url):
+    m = re.search(r'drive\.google\.com/(?:file/d/|open\?id=)([\w-]+)', url)
+    if m:
+        url = f'https://drive.google.com/uc?export=download&id={m.group(1)}'
+    elif ('1drv.ms' in url or 'sharepoint.com' in url or 'onedrive' in url) and 'download=1' not in url:
+        url += ('&' if '?' in url else '?') + 'download=1'
+    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+
+def ler_om():
+    """Lê o relatório de O.M.; devolve (lista, nome da fonte). Nunca derruba o painel."""
+    try:
+        url = os.environ.get('OM_URL', '').strip().strip('"').strip("'")
+        if url:
+            conteudo, nome = _baixar(url), 'link do Drive'
+        else:
+            pasta = Path(__file__).with_name('planilhas')
+            arqs = sorted([p for p in pasta.glob('*') if p.suffix.lower() in ('.xlsx', '.csv')],
+                          key=lambda p: (p.stat().st_mtime, p.name)) if pasta.exists() else []
+            if not arqs:
+                return [], ''
+            conteudo, nome = arqs[-1].read_bytes(), arqs[-1].name
+        linhas = _xlsx_linhas(conteudo) if conteudo[:2] == b'PK' else _csv_linhas(conteudo)
+        cab = [str(c or '').strip() for c in linhas[0]]
+        idx = {c: i for i, c in enumerate(cab)}
+        falta = [c for c in ('Número', 'Dt. abertura', 'Cliente', 'Equipamento', 'O') if c not in idx]
+        if falta:
+            print(f'  ! Relatório de O.M. ignorado: faltam as colunas {falta}')
+            return [], ''
+        oms = []
+        for lin in linhas[1:]:
+            g = lambda c: lin[idx[c]] if c in idx and idx[c] < len(lin) else None
+            if not g('Número'):
+                continue
+            o = {k: (str(g(c)).strip() if g(c) not in (None, '') else '') for c, k in _TEXTOS.items()}
+            o['n'] = re.sub(r'\.0$', '', o['n'])
+            o.update({k: _data(g(c)) for c, k in _DATAS.items()})
+            o['pat'] = re.sub(r'\s+SN:.*$', '', o['pat'])
+            o['cat'] = _cat_om(o['eq'], o['pat'])
+            oms.append(o)
+        print(f'  {len(oms)} ordens de manutenção lidas ({nome})')
+        return oms, nome
+    except Exception as e:  # noqa: BLE001
+        print(f'  ! Não consegui ler o relatório de O.M.: {e}')
+        return [], ''
+
+
 def main():
     # limpa espaços/quebras de linha que às vezes vêm junto ao copiar as chaves
     for v in ('TRELLO_KEY', 'TRELLO_TOKEN', 'TRELLO_BOARD_ID', 'NETLIFY_TOKEN', 'NETLIFY_SITE_ID'):
@@ -234,6 +362,9 @@ def main():
     html = (AQUI / 'modelo.html').read_text(encoding='utf-8')
     html = html.replace('/*DATA*/[]', json.dumps(dados, ensure_ascii=False))
     html = html.replace('/*ETAPAS*/[]', json.dumps(etapas, ensure_ascii=False))
+    oms, fonte_om = ler_om()
+    html = html.replace('/*OM*/[]', json.dumps(oms, ensure_ascii=False))
+    html = html.replace("/*OMFONTE*/''", json.dumps(fonte_om))
     html = html.replace("/*QUANDO*/''", json.dumps(hoje.strftime('%d/%m/%Y %H:%M')))
     (AQUI / 'painel.html').write_text(html, encoding='utf-8')
     print(f'{len(dados)} clientes gravados em painel.html ({hoje:%d/%m/%Y %H:%M})')
