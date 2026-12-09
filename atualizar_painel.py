@@ -451,6 +451,9 @@ def ler_frota():
             except ValueError:
                 dias = 0
             grupo = t('Grupo').upper()
+            # equipamentos de linha amarela cadastrados como "Ativos diversos" no sistema → Empilhadeira
+            if grupo == 'ATIVOS DIVERSOS' and re.search(r'EMPILHADEIRA|TRANSPALETEIRA|EMPILHADOR|REBOCADOR', sem_acento(t('Equipamento')).upper()):
+                grupo = 'EMPILHADEIRA'
             frota.append(dict(
                 p=t('Patrimônio').strip('*').strip(), eq=t('Equipamento'), g=_GRUPOS.get(grupo, grupo.title() or 'Sem grupo'),
                 st=st, cli=t('Localização / cliente / equipamento'), fan=t('Nome fantasia'), ob=t('Nome da obra'), end=end,
