@@ -414,7 +414,18 @@ def ler_frota():
         arqs = [a for a in pasta.glob('*') if a.suffix.lower() in ('.xlsx', '.csv') and 'patrim' in sem_acento(a.name).lower()] if pasta.exists() else []
         if not arqs:
             return [], ''
-        arq = max(arqs, key=lambda a: (a.stat().st_mtime, a.name))
+        def enviado_em(a):
+            # no GitHub todos os arquivos chegam com a mesma data; vale a data do último envio (commit)
+            import subprocess
+            try:
+                ct = subprocess.run(['git', '-C', str(pasta.parent), 'log', '-1', '--format=%ct', '--', f'planilhas/{a.name}'],
+                                    capture_output=True, text=True, timeout=30).stdout.strip()
+                return int(ct) if ct else int(a.stat().st_mtime)
+            except Exception:  # noqa: BLE001
+                return int(a.stat().st_mtime)
+        arq = max(arqs, key=lambda a: (enviado_em(a), a.name))
+        if len(arqs) > 1:
+            print(f'  aviso: {len(arqs)} planilhas de patrimônio na pasta ({", ".join(x.name for x in arqs)}); usando a enviada por último: {arq.name}')
         conteudo = arq.read_bytes()
         linhas = _xlsx_linhas(conteudo) if conteudo[:2] == b'PK' else _csv_linhas(conteudo)
         cab = [str(c or '').strip() for c in linhas[0]]
@@ -448,7 +459,10 @@ def ler_frota():
                 ref=ref if re.match(r'^[A-Z]{2,3}\.\d', ref) else '', mc=t('Marca'),
                 fil=(t(col_fil).title() if col_fil and t(col_fil) else FILIAL_PADRAO)))
             frota[-1] = {k: v for k, v in frota[-1].items() if v not in ('', None, 0)}   # arquivo menor
-        print(f'  {len(frota)} patrimônios da frota lidos ({arq.name})')
+        fil = {}
+        for x in frota:
+            fil[x.get('fil', FILIAL_PADRAO)] = fil.get(x.get('fil', FILIAL_PADRAO), 0) + 1
+        print(f'  {len(frota)} patrimônios da frota lidos ({arq.name}) · por filial: ' + ', '.join(f'{k} {v}' for k, v in sorted(fil.items())))
         return frota, arq.name
     except Exception as e:  # noqa: BLE001
         print(f'  ! Não consegui ler o relatório de patrimônio: {e}')
