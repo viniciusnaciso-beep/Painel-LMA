@@ -236,6 +236,16 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 .omg2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:var(--gap)}
 .omtp .sub{font-size:.72rem;color:var(--ink3)}
 .omtp .tag{font-size:.82rem}
+.omch .mb{width:min(2.6rem,22%)}
+.omch .mb .stk{flex-direction:column-reverse}
+.omch .mb .stk i{cursor:pointer}
+.omch .mb .stk i:hover{filter:brightness(1.12)}
+.omch .mbars{gap:6px}
+.omch .mg{max-width:22rem}
+#omMTbl td{vertical-align:middle}
+#omMTbl tr.g0 td{border-top:2px solid var(--line)}
+#omMTbl tr.tt0 td{background:#F6F8FB}
+#omMTbl .sw{display:inline-block;width:.6rem;height:.6rem;border-radius:2px;margin-right:.45rem;vertical-align:middle}
 .vz{color:var(--ink3);font-size:.85rem;padding:1rem 0}
 .dt .sm{display:block;color:var(--ink3);font-size:.74rem;margin-top:.15rem}
 .omnote{margin-top:-.3rem}
@@ -420,6 +430,12 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
   <div class="panel"><div class="ph"><div><h2>Tipo de O.M.</h2><p class="d">Corretivas, preventivas, pinturas e inspeções.</p></div></div><div class="omb" id="omTp"></div></div>
   <div class="panel"><div class="ph"><div><h2>Clientes com mais O.M.</h2><p class="d">Os 8 que mais abriram ordens: sinal de problema recorrente.</p></div></div><div class="omb" id="omCli"></div></div>
   <div class="panel"><div class="ph"><div><h2>Responsáveis pela execução</h2><p class="d">Carga de ordens por responsável.</p></div></div><div class="omb" id="omResp"></div></div>
+</section>
+<section class="panel">
+  <div class="ph"><div><h2>Comparativo mensal · tipo de O.M. por equipamento</h2><p class="d">O.M. abertas em cada mês, separadas por tipo de equipamento e tipo de O.M. Segue o filtro de equipamento (não o de datas). Clique num trecho da barra para ver as ordens.</p></div>
+  <div class="toolbar"><div class="legend" id="omMLg"></div><button class="btn" id="omMCsv">Exportar CSV</button></div></div>
+  <div id="omMChart"></div>
+  <div class="mtw"><table class="mt" id="omMTbl"></table></div>
 </section>
 <div class="d omnote" id="omN"></div>
 </div>
@@ -792,6 +808,38 @@ function omTempo(id,grupos,keyP,lim,ordemFixa){
       <span class="sub">${g.rows.length} O.M.${g.ab?` · ${g.ab} ainda sem entrega`:''}</span></button>`}).join('')
     :'<div class="vz">Nenhuma O.M. no período.</div>';
 }
+/* comparativo mensal: tipo de O.M. × equipamento */
+const TIPOS_OM=[['Corretiva','#C8463D'],['Corretiva/preventiva','#E39B2F'],['Preventiva','#3E6FB8'],['Inspeção','#2A9D8F'],['Pintura','#8A63C2'],['Outros','#A7AFBB']];
+const tipoG=t=>{const x=(t||'').toLowerCase();return /corretiva\/preventiva/.test(x)?'Corretiva/preventiva':/corretiva|avaria/.test(x)?'Corretiva':/preventiva/.test(x)?'Preventiva':/inspe/.test(x)?'Inspeção':/pintura/.test(x)?'Pintura':'Outros'};
+const colT=t=>(TIPOS_OM.find(x=>x[0]===t)||TIPOS_OM[5])[1];
+let omMes=null;
+/* variação de O.M.: subir corretiva/total é ruim (vermelho); preventiva e inspeção ficam neutras */
+const varOM=(v,a,t)=>{if(a==null)return'<span class="mv0">–</span>';if(!a)return v?'<span class="pill neutral">novo</span>':'<span class="mv0">–</span>';
+  if(v===a)return'<span class="pill neutral">= 0%</span>';const up=v>a,neu=/Preventiva|Inspeção/.test(t||'')&&!/Corretiva/.test(t||'');
+  return `<span class="pill ${neu?'neutral':up?'bad':'good'}">${up?'▲':'▼'} ${Math.abs(pct(v-a,a))}%</span>`};
+function omMensal(){
+  const cs=[...CATS.map(c=>c[0]),'Outros'].filter(c=>(cat==='all'||c===cat)&&OM.some(o=>o.cat===c));
+  const A=OM.filter(o=>o.ab&&(cat==='all'||o.cat===cat)),M={};
+  A.forEach(o=>{const mk=o.ab.slice(0,7),eq=o.cat,t=tipoG(o.tipo);((M[mk]=M[mk]||{})[eq]=M[mk][eq]||{});(M[mk][eq][t]=M[mk][eq][t]||[]).push(o)});
+  const meses=Object.keys(M).sort().slice(-6),ts=TIPOS_OM.map(t=>t[0]).filter(t=>A.some(o=>tipoG(o.tipo)===t));
+  const n=(mk,eq,t)=>((M[mk]||{})[eq]||{})[t]?M[mk][eq][t].length:0, tot=(mk,eq)=>ts.reduce((s,t)=>s+n(mk,eq,t),0);
+  omMes={meses,cs,ts,n,tot};
+  $('omMLg').innerHTML=ts.map(t=>`<span><i style="background:${colT(t)}"></i>${t}</span>`).join('');
+  if(!meses.length){$('omMChart').innerHTML='<div class="vz">Nenhuma O.M. encontrada.</div>';$('omMTbl').innerHTML='';return}
+  const max=niceMax(Math.max(1,...meses.flatMap(mk=>cs.map(eq=>tot(mk,eq))))),tk=[0,.25,.5,.75,1].map(f=>Math.round(max*f)),mAt=mesKey(NOW);
+  const curto={Gerador:'Ger.',Plataforma:'Plat.',Empilhadeira:'Empil.',Outros:'Outros'};
+  $('omMChart').innerHTML=`<div class="mch omch"><div class="yx">${tk.slice().reverse().map(t=>`<span>${t}</span>`).join('')}</div>
+   <div class="mplot"><div class="mgl">${tk.map(t=>`<div class="gl" style="bottom:${t/max*100}%"></div>`).join('')}</div>
+   <div class="mgrp">${meses.map(mk=>`<div class="mg"><div class="mbars">${cs.map(eq=>{const T=tot(mk,eq);
+      return `<div class="mb"><b>${T||''}</b><div class="stk" style="height:${T/max*100}%">${ts.filter(t=>n(mk,eq,t)).map(t=>{const k=`omM${mk}${eq}${t}`;DET[k]={om:1,t:`${t} · ${eq} · ${mesNome(mk)}`,rows:M[mk][eq][t]};
+        return `<i class="omr" data-det="${k}" style="flex-grow:${n(mk,eq,t)};background:${colT(t)}" data-tip="<b>${eq} · ${mesNome(mk)}</b><br>${t}: ${n(mk,eq,t)} de ${T} O.M."></i>`}).join('')}</div><span class="bl">${curto[eq]||eq}</span></div>`}).join('')}</div>
+      <div class="mx">${mesNome(mk,1)}${mk===mAt?' <small>parcial</small>':''}</div></div>`).join('')}</div></div></div>`;
+  const ant=i=>i>0?meses[i-1]:null, ult=meses.length-1;
+  $('omMTbl').innerHTML=`<thead><tr><th>Equipamento</th><th>Tipo de O.M.</th>${meses.map(mk=>`<th class="r">${mesNome(mk,1)}${mk===mAt?'*':''}</th>`).join('')}<th class="r">vs. mês ant.</th></tr></thead>
+   <tbody>${cs.map(eq=>{const linhas=ts.filter(t=>meses.some(mk=>n(mk,eq,t)));if(!linhas.length)return'';
+     return linhas.map((t,j)=>`<tr${j===0?' class="g0"':''}>${j===0?`<td rowspan="${linhas.length+1}" class="mm">${catTag(eq)}</td>`:''}<td><i class="sw" style="background:${colT(t)}"></i>${t}</td>${meses.map(mk=>`<td class="r">${n(mk,eq,t)||'<span class="mv0">0</span>'}</td>`).join('')}<td class="r">${varOM(n(meses[ult],eq,t),ult?n(ant(ult),eq,t):null,t)}</td></tr>`).join('')
+       +`<tr class="tt0"><td><b>Total</b></td>${meses.map(mk=>`<td class="r tt">${tot(mk,eq)}</td>`).join('')}<td class="r">${varOM(tot(meses[ult],eq),ult?tot(ant(ult),eq):null,'total')}</td></tr>`}).join('')}</tbody>`;
+}
 function renderOM(){
   if(!OM.length){$('omSec').hidden=true;return}
   $('omSec').hidden=false;
@@ -825,6 +873,7 @@ function renderOM(){
   omBars('omTp',grp(P,o=>o.tipo),cs,'omY',8);
   omBars('omCli',grp(P,o=>o.cli.replace(/[\s\-.,]+$/,'')),cs,'omC',8);
   omBars('omResp',grp(P,o=>o.resp),cs,'omR',8);
+  omMensal();
   $('omLg').innerHTML=cs.filter(c=>A.some(o=>o.cat===c)).map(n=>`<span><i style="background:${col(n)}"></i>${n}</span>`).join('');
   const ult=OM.map(o=>o.ab).filter(Boolean).sort().pop();
   $('omN').textContent=`Fonte: relatório de O.M. do sistema (${OMFONTE||'planilha'}) · última O.M. aberta em ${fdh(ult)}. Todos os números seguem o filtro de datas (pela data de abertura) e o de equipamento.`;
@@ -872,6 +921,11 @@ function fecharDet(){$('md').hidden=true;document.body.style.overflow=''}
 document.addEventListener('click',e=>{
   const b=e.target.closest('.det,.omr');if(b){abrirDet(b.dataset.det);return}
   if(e.target.id==='md'||e.target.closest('#mdX'))fecharDet();
+  if(e.target.closest('#omMCsv')&&omMes){const {meses,cs,ts,n,tot}=omMes;
+    const L=[['Equipamento','Tipo de O.M.',...meses.map(mk=>mesNome(mk))]];
+    cs.forEach(eq=>{ts.forEach(t=>{if(meses.some(mk=>n(mk,eq,t)))L.push([eq,t,...meses.map(mk=>n(mk,eq,t))])});L.push([eq,'Total',...meses.map(mk=>tot(mk,eq))])});
+    const csv='\ufeff'+L.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`lma-om-tipo-por-equipamento-${TODAY}.csv`;a.click();return}
   if(e.target.closest('#mdCsv')&&detAtual&&detAtual.om){
     const L=[['O.M.','Cliente','Cidade','Tipo equipamento','Patrimônio','Equipamento','Tipo O.M.','Interna/Externa','Oficina','Comercial','Abertura','Aberta há (dias)','Entrega','Fechamento','Parado (h)','Responsável','Atendente']]
       .concat(detAtual.view.map(o=>[o.n,o.cli,o.cid,o.cat,o.pat,o.eq,o.tipo,o.io,o.of,o.co,fdh(o.ab),omFech(o)?'':f1(omIdade(o)),fdh(o.en),fdh(o.fe),parH(o)==null?'':f1(parH(o)),o.resp,o.at]));
