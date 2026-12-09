@@ -234,6 +234,11 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 #frTb{max-height:70vh;overflow:auto}
 @media (max-width:1280px){.frg{grid-template-columns:1fr}.frcli{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.frmapw{grid-template-columns:1fr}.frmap{grid-template-columns:repeat(7,2.6rem);grid-template-rows:repeat(8,2.6rem)}.frcli{grid-template-columns:1fr}}
+.pbtn{margin:.2rem 0 .7rem;display:flex;flex-wrap:wrap;gap:.4rem}
+.pbtn .chip small{font:600 .7rem var(--f-b);opacity:.7}
+.pmod{display:flex;margin-bottom:1rem}
+.pmod.msel select{flex:1;min-width:0;max-width:100%;text-transform:none}
+#frPieN{margin-top:.9rem}
 .frpie{display:grid;grid-template-columns:minmax(10rem,15rem) minmax(0,1fr);gap:1.4rem;align-items:center}
 #frPie svg{width:100%;height:auto;display:block}
 #frPie path{cursor:pointer;transition:opacity .15s}
@@ -556,7 +561,10 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
 <section class="kpis" id="kpiFr"></section>
 <section class="frg">
   <div class="panel"><div class="ph"><div><h2>Equipamentos por status</h2><p class="d">Quanto da frota está locada, disponível, em manutenção ou fora de uso. Clique numa fatia para ver a lista.</p></div></div>
-    <div class="frpie"><div id="frPie"></div><div class="frpl" id="frPieL"></div></div></div>
+    <div class="pbtn chips frchips" id="frPieB" role="group" aria-label="Escolher equipamento"></div>
+    <label class="msel pmod">Equipamento <select id="frPieM" aria-label="Modelo do equipamento"></select></label>
+    <div class="frpie"><div id="frPie"></div><div class="frpl" id="frPieL"></div></div>
+    <p class="d" id="frPieN"></p></div>
   <div class="panel"><div class="ph"><div><h2>Onde estão os equipamentos locados</h2><p class="d">Quantidade locada por estado (pelo endereço da obra). Clique num estado para ver a lista.</p></div></div>
     <div class="frmapw"><div class="frmap" id="frMap"></div><div class="omb" id="frUf"></div></div></div>
 </section>
@@ -1168,7 +1176,7 @@ const ST_FR=[['Locado','var(--brand)',x=>/^locado/i.test(x)],['Disponível','#8F
 const stFr=x=>(ST_FR.find(s=>s[2](x||''))||ST_FR[3])[0];
 const isLoc=f=>/^locado/i.test(f.st||''),isDisp=f=>/^dispon/i.test(f.st||''),isMan=f=>stFr(f.st)==='Manutenção / inspeção';
 const cliFr=f=>f.fan||f.cli||'—';
-let frGrupo='all',frLista=[];
+let frGrupo='all',frLista=[],pieG=null,pieM='all';
 const UF_GRID={RR:[2,0],AP:[4,0],AM:[1,1],PA:[3,1],MA:[4,1],CE:[5,1],RN:[6,1],AC:[0,2],RO:[1,2],MT:[2,2],TO:[3,2],PI:[4,2],PE:[5,2],PB:[6,2],GO:[3,3],DF:[4,3],BA:[5,3],AL:[6,3],MS:[2,4],SP:[3,4],MG:[4,4],ES:[5,4],SE:[6,4],PR:[3,5],RJ:[4,5],SC:[3,6],RS:[3,7]};
 const fdia=n=>n>=365?`${f1(n/365)} anos`:`${n} dias`;
 function tabelaFrota(rows){
@@ -1210,8 +1218,16 @@ function renderFrota(){
     return `<${a.length?'button type="button" class="omr fu"':'div class="fu"'} ${a.length?`data-det="${k}"`:''} style="grid-column:${c+1};grid-row:${r+1};background:${bg};color:${fg}" data-tip="<b>${uf}</b><br>${a.length} locados · ${new Set(a.map(cliFr)).size} clientes"><b>${uf}</b><small>${a.length||''}</small></${a.length?'button':'div'}>`}).join('');
   const U=Object.entries(porUf).sort((a,b)=>b[1].length-a[1].length);
   $('frUf').innerHTML=U.slice(0,8).map(([uf,a])=>`<button type="button" class="omr" data-det="frU${uf}"><span class="top"><span class="nm"><b>${uf}</b> · ${new Set(a.map(cliFr)).size} clientes</span><b>${a.length}</b></span><span class="tr"><span class="fill" style="width:${a.length/U[0][1].length*100}%"><i style="flex-grow:1;background:var(--brand)"></i></span></span><span class="sub">${pct(a.length,L.length)||0}% dos locados</span></button>`).join('')+(L.filter(f=>!f.uf).length?`<div class="d">${L.filter(f=>!f.uf).length} locados sem estado no endereço.</div>`:'');
-  // pizza por status
-  const PS=ST_FR.map(([n,c])=>{const r=F.filter(f=>stFr(f.st)===n);DET['frS'+n]={fr:1,t:n,rows:r.slice().sort((a,b)=>cliFr(a).localeCompare(cliFr(b)))};return{n,c,r}}).filter(x=>x.r.length);
+  // pizza por status — botões próprios de equipamento (grupo) e lista de modelos
+  if(pieG===null||(frGrupo!=='all'&&pieG!==frGrupo))pieG=frGrupo;
+  const gp=frGrupo==='all'?grupos:[frGrupo];
+  $('frPieB').innerHTML=(gp.length>1?[['all','Todos',F0.length]]:[]).concat(gp.map(g=>[g,g,F0.filter(f=>f.g===g).length])).map(([k,n,c])=>`<button type="button" class="chip" data-pg="${esc(k)}" aria-pressed="${k===pieG}">${k==='all'?'':`<span class="dot" style="background:${colG(k)}"></span>`}${esc(n)} <small>${c.toLocaleString('pt-BR')}</small></button>`).join('');
+  const FG=pieG==='all'?F0:F0.filter(f=>f.g===pieG);
+  const mods=Object.entries(FG.reduce((a,f)=>{const k=f.eq||'—';a[k]=(a[k]||0)+1;return a},{})).sort((a,b)=>b[1]-a[1]);
+  if(pieM!=='all'&&!mods.some(([m])=>m===pieM))pieM='all';
+  $('frPieM').innerHTML=`<option value="all">Todos os modelos (${mods.length})</option>`+mods.map(([m,c])=>`<option value="${esc(m)}"${m===pieM?' selected':''}>${esc(m.length>60?m.slice(0,58)+'…':m)} (${c})</option>`).join('');
+  const FP=pieM==='all'?FG:FG.filter(f=>(f.eq||'—')===pieM);
+  const PS=ST_FR.map(([n,c])=>{const r=FP.filter(f=>stFr(f.st)===n);DET['frS'+n]={fr:1,t:`${n} · ${pieM!=='all'?pieM:pieG==='all'?'todos os equipamentos':pieG}`,rows:r.slice().sort((a,b)=>cliFr(a).localeCompare(cliFr(b)))};return{n,c,r}}).filter(x=>x.r.length);
   const tot=PS.reduce((a,x)=>a+x.r.length,0)||1,R0=88,R1=54,cx=100,cy=100;
   let ang=-Math.PI/2;
   const arco=(a0,a1)=>{const big=a1-a0>Math.PI?1:0,p=(r,a)=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];const[x0,y0]=p(R0,a0),[x1,y1]=p(R0,a1),[x2,y2]=p(R1,a1),[x3,y3]=p(R1,a0);
@@ -1219,6 +1235,8 @@ function renderFrota(){
   $('frPie').innerHTML=`<svg viewBox="0 0 200 200" role="img" aria-label="Equipamentos por status">${PS.map(x=>{const a0=ang,a1=ang+x.r.length/tot*2*Math.PI*(PS.length===1?.9999:1);ang=a1;const m=(a0+a1)/2,p=x.r.length/tot*100;
       return `<path class="omr" data-det="frS${x.n}" d="${arco(a0,a1)}" fill="${x.c}" stroke="#fff" stroke-width="2" data-tip="<b>${x.n}</b><br>${x.r.length.toLocaleString('pt-BR')} equipamentos · ${f1(p)}%"></path>${p>=6?`<text x="${cx+(R0+R1)/2*Math.cos(m)}" y="${cy+(R0+R1)/2*Math.sin(m)}" class="pt" fill="${x.n==='Locado'?'#fff':'#1B2230'}">${Math.round(p)}%</text>`:''}`}).join('')}
     <text x="100" y="96" class="pc">${tot.toLocaleString('pt-BR')}</text><text x="100" y="114" class="pcs">equipamentos</text></svg>`;
+  const uP=pct(FP.filter(isLoc).length,FP.filter(f=>isLoc(f)||isDisp(f)||isMan(f)).length)||0;
+  $('frPieN').innerHTML=`<b>${pieM!=='all'?esc(pieM):pieG==='all'?'Todos os equipamentos':esc(pieG)}</b> · taxa de utilização <b>${uP}%</b> = locados ÷ (locados + disponíveis + manutenção).`;
   $('frPieL').innerHTML=PS.map(x=>`<button type="button" class="omr frli" data-det="frS${x.n}"><i style="background:${x.c}"></i><span><b>${x.n}</b><small>${x.r.length.toLocaleString('pt-BR')} equipamentos</small></span><em>${f1(x.r.length/tot*100)}%</em></button>`).join('');
   // utilização por grupo
   $('frStLg').innerHTML=ST_FR.map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('');
@@ -1261,8 +1279,9 @@ const csvFrota=(rows,nome)=>{const L=[['Filial','Patrimônio','Grupo','Equipamen
   const csv='\ufeff'+L.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=nome;a.click()};
 document.addEventListener('input',e=>{if(e.target.id==='frQ')buscaFrota()});
-document.addEventListener('change',e=>{if(e.target.id==='frSt')buscaFrota()});
-document.addEventListener('click',e=>{const g=e.target.closest('[data-frg]');if(g){frGrupo=g.dataset.frg;renderFrota();return}
+document.addEventListener('change',e=>{if(e.target.id==='frSt')buscaFrota();if(e.target.id==='frPieM'){pieM=e.target.value;renderFrota()}});
+document.addEventListener('click',e=>{const pg=e.target.closest('[data-pg]');if(pg){pieG=pg.dataset.pg;pieM='all';renderFrota();return}
+  const g=e.target.closest('[data-frg]');if(g){frGrupo=g.dataset.frg;pieG=frGrupo;pieM='all';renderFrota();return}
   if(e.target.closest('#frCsv'))csvFrota(frLista,`lma-frota-${TODAY}.csv`)});
 renderFrota();
 
