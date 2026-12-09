@@ -809,9 +809,9 @@ function omTempo(id,grupos,keyP,lim,ordemFixa){
     :'<div class="vz">Nenhuma O.M. no período.</div>';
 }
 /* comparativo mensal: tipo de O.M. × equipamento */
-const TIPOS_OM=[['Corretiva','#C8463D'],['Corretiva/preventiva','#E39B2F'],['Preventiva','#3E6FB8'],['Inspeção','#2A9D8F'],['Pintura','#8A63C2'],['Outros','#A7AFBB']];
-const tipoG=t=>{const x=(t||'').toLowerCase();return /corretiva\/preventiva/.test(x)?'Corretiva/preventiva':/corretiva|avaria/.test(x)?'Corretiva':/preventiva/.test(x)?'Preventiva':/inspe/.test(x)?'Inspeção':/pintura/.test(x)?'Pintura':'Outros'};
-const colT=t=>(TIPOS_OM.find(x=>x[0]===t)||TIPOS_OM[5])[1];
+const TIPOS_OM=[['Corretiva','#C8463D'],['Avaria','#8E2C5C'],['Corretiva/preventiva','#E39B2F'],['Preventiva','#3E6FB8'],['Inspeção','#2A9D8F'],['Pintura','#8A63C2'],['Outros','#A7AFBB']];
+const tipoG=t=>{const x=(t||'').toLowerCase();return /avaria/.test(x)?'Avaria':/corretiva\/preventiva/.test(x)?'Corretiva/preventiva':/corretiva/.test(x)?'Corretiva':/preventiva/.test(x)?'Preventiva':/inspe/.test(x)?'Inspeção':/pintura/.test(x)?'Pintura':'Outros'};
+const colT=t=>(TIPOS_OM.find(x=>x[0]===t)||TIPOS_OM[TIPOS_OM.length-1])[1];
 let omMes=null;
 /* variação de O.M.: subir corretiva/total é ruim (vermelho); preventiva e inspeção ficam neutras */
 const varOM=(v,a,t)=>{if(a==null)return'<span class="mv0">–</span>';if(!a)return v?'<span class="pill neutral">novo</span>':'<span class="mv0">–</span>';
