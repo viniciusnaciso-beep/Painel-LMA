@@ -264,6 +264,7 @@ body.aba-om #omSec{margin-top:0}
 .omch .mbars{gap:6px}
 .omch .mg{max-width:22rem}
 #omMTbl td{vertical-align:middle}
+#omMTbl .mm{text-transform:none}
 #omMTbl tr.g0 td{border-top:2px solid var(--line)}
 #omMTbl tr.tt0 td{background:#F6F8FB}
 #omMTbl .sw{display:inline-block;width:.6rem;height:.6rem;border-radius:2px;margin-right:.45rem;vertical-align:middle}
@@ -480,6 +481,9 @@ const ATUALIZADO_EM=/*QUANDO*/'';
 const D=/*DATA*/[];
 const OM=/*OM*/[];
 const OMFONTE=/*OMFONTE*/'';
+/* máquinas de solda têm categoria própria na manutenção */
+const SOLDA='Máquina de solda';
+OM.forEach(o=>{if(/SOLDA/i.test(o.eq||''))o.cat=SOLDA});
 const ETAPAS=/*ETAPAS*/[];
 
 /* ---------- configuração ---------- */
@@ -506,7 +510,7 @@ const ymd=t=>new Date(t).toLocaleDateString('sv-SE');
 const dm=s=>s?`${s.slice(8,10)}/${s.slice(5,7)}`:'–';
 const diasEntre=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/DAY);
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const col=c=>{const k=CATS.find(x=>x[0]===c);return k?`var(${k[1]})`:c==='Outros'?'#C3C9D2':'var(--bar)'};
+const col=c=>{const k=CATS.find(x=>x[0]===c);return k?`var(${k[1]})`:c==='Outros'?'#C3C9D2':c===SOLDA?'#2A8C82':'var(--bar)'};
 const isCanc=c=>/cancel/i.test(c.etapa);
 const isDone=c=>c.done||/conclu|finaliz/i.test(c.etapa);
 const isOpen=c=>!isDone(c)&&!isCanc(c);
@@ -850,7 +854,7 @@ const varOM=(v,a,t)=>{if(a==null)return'<span class="mv0">–</span>';if(!a)retu
   if(v===a)return'<span class="pill neutral">= 0%</span>';const up=v>a,neu=/Preventiva|Inspeção/.test(t||'')&&!/Corretiva/.test(t||'');
   return `<span class="pill ${neu?'neutral':up?'bad':'good'}">${up?'▲':'▼'} ${Math.abs(pct(v-a,a))}%</span>`};
 function omMensal(){
-  const cs=[...CATS.map(c=>c[0]),'Outros'].filter(c=>(cat==='all'||c===cat)&&OMF().some(o=>o.cat===c));
+  const cs=[...CATS.map(c=>c[0]),SOLDA,'Outros'].filter(c=>(cat==='all'||c===cat)&&OMF().some(o=>o.cat===c));
   const A=OMF().filter(o=>o.ab&&(cat==='all'||o.cat===cat)),M={};
   A.forEach(o=>{const mk=o.ab.slice(0,7),eq=o.cat,t=tipoG(o.tipo);((M[mk]=M[mk]||{})[eq]=M[mk][eq]||{});(M[mk][eq][t]=M[mk][eq][t]||[]).push(o)});
   const meses=Object.keys(M).sort().slice(-6),ts=TIPOS_OM.map(t=>t[0]).filter(t=>A.some(o=>tipoG(o.tipo)===t));
@@ -859,7 +863,7 @@ function omMensal(){
   $('omMLg').innerHTML=ts.map(t=>`<span><i style="background:${colT(t)}"></i>${t}</span>`).join('');
   if(!meses.length){$('omMChart').innerHTML='<div class="vz">Nenhuma O.M. encontrada.</div>';$('omMTbl').innerHTML='';return}
   const max=niceMax(Math.max(1,...meses.flatMap(mk=>cs.map(eq=>tot(mk,eq))))),tk=[0,.25,.5,.75,1].map(f=>Math.round(max*f)),mAt=mesKey(NOW);
-  const curto={Gerador:'Ger.',Plataforma:'Plat.',Empilhadeira:'Empil.',Outros:'Outros'};
+  const curto={Gerador:'Ger.',Plataforma:'Plat.',Empilhadeira:'Empil.',[SOLDA]:'Solda',Outros:'Outros'};
   $('omMChart').innerHTML=`<div class="mch omch"><div class="yx">${tk.slice().reverse().map(t=>`<span>${t}</span>`).join('')}</div>
    <div class="mplot"><div class="mgl">${tk.map(t=>`<div class="gl" style="bottom:${t/max*100}%"></div>`).join('')}</div>
    <div class="mgrp">${meses.map(mk=>`<div class="mg"><div class="mbars">${cs.map(eq=>{const T=tot(mk,eq);
@@ -876,7 +880,7 @@ function renderOM(){
   if(!OM.length){$('omSec').hidden=true;$('tbOm').textContent='';return}
   $('omVazio').hidden=true;
   $('omSec').hidden=false;
-  const cs=[...CATS.map(c=>c[0]),'Outros'].filter(c=>cat==='all'||c===cat);
+  const cs=[...CATS.map(c=>c[0]),SOLDA,'Outros'].filter(c=>cat==='all'||c===cat);
   const A=OMF().filter(o=>cat==='all'||o.cat===cat), P=A.filter(o=>inPer(omT(o.ab)));
   const ofi=A.filter(omOficina), atr=ofi.filter(omAtras);
   const agu=A.filter(o=>!omFech(o)&&omConcl(o)), prop=agu.filter(o=>/proposta/i.test(o.co));

@@ -267,6 +267,8 @@ def _cat_om(eq, pat):
         return 'Gerador'
     if p.startswith('PTA') or 'PLATAFORMA' in e:
         return 'Plataforma'
+    if 'SOLDA' in e:
+        return 'Máquina de solda'
     if p.startswith('EM') or re.search(r'EMPILHADEIRA|TRANSPALETEIRA|REBOCADOR|CARREGADOR|BATERIA', e):
         return 'Empilhadeira'
     return 'Outros'
