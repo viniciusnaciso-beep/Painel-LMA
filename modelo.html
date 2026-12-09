@@ -205,6 +205,35 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 .mt .r{text-align:right}.mt .mm{text-transform:capitalize;font-weight:700}.mt .tt{font-weight:800}
 .mt .pos{color:var(--good)}.mt .neg{color:var(--bad)}.mt .mv0{color:var(--ink3)}
 .mt tbody tr:first-child td{background:#F6F8FB}
+/* ---- frota ---- */
+#frSec{display:flex;flex-direction:column;gap:var(--gap)}
+.frtop{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.frtop .slabel{margin:0;flex:1}
+.frchips .chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:4px;padding:.35rem .7rem;font:600 .78rem var(--f-b);cursor:pointer;display:inline-flex;align-items:center;gap:.4rem}
+.frchips .chip[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.frchips .dot{width:.6rem;height:.6rem;border-radius:50%}
+#kpiFr .kpi{border-top:3px solid var(--brand)}
+#kpiFr .kpi.warn{border-top-color:#E0A100;box-shadow:none}
+.frg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--gap)}
+.frmapw{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.4rem;align-items:start}
+.frmap{display:grid;grid-template-columns:repeat(7,3.1rem);grid-template-rows:repeat(8,3.1rem);gap:4px}
+.frmap .fu{border:0;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;padding:0;line-height:1.05}
+.frmap .fu b{font:700 .78rem var(--f-d)}
+.frmap .fu small{font:700 .72rem var(--f-b)}
+.frmap button.fu{cursor:pointer}
+.frmap button.fu:hover{outline:2px solid var(--brand-d);outline-offset:1px}
+.frut{display:flex;flex-direction:column;gap:.3rem;padding:.4rem .5rem}
+.frut .tr{height:.9rem!important}
+.frut .fill i{cursor:pointer;width:auto;flex-basis:0}
+.frut .pos{color:var(--good)}.frut .neg{color:var(--bad)}
+.frcli{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:1.2rem}
+#frSec .ph{flex-wrap:wrap}
+#frSec .toolbar{flex-wrap:wrap;max-width:100%}
+.frq{border:1px solid var(--line);border-radius:4px;padding:.45rem .7rem;font:500 .85rem var(--f-b);flex:1 1 14rem;min-width:0;max-width:22rem}
+.frsel{border:1px solid var(--line);border-radius:4px;padding:.45rem .6rem;font:600 .82rem var(--f-b);background:#fff}
+#frTb{max-height:70vh;overflow:auto}
+@media (max-width:1280px){.frg{grid-template-columns:1fr}.frcli{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.frmapw{grid-template-columns:1fr}.frmap{grid-template-columns:repeat(7,2.6rem);grid-template-rows:repeat(8,2.6rem)}.frcli{grid-template-columns:1fr}}
 /* ---- produtividade ---- */
 .msel{display:inline-flex;align-items:center;gap:.4rem;font:500 .8rem var(--f-b);color:var(--ink2)}
 .msel select{border:1px solid var(--line);border-radius:4px;padding:.4rem .6rem;font:600 .82rem var(--f-b);background:#fff;color:var(--ink);text-transform:capitalize}
@@ -233,7 +262,7 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 .fil{display:inline-flex;align-items:center;gap:.4rem;font:500 .8rem var(--f-b);color:rgba(255,255,255,.75)}
 .fil select{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:4px;padding:.45rem 1.8rem .45rem .7rem;font:600 .82rem var(--f-b);color-scheme:dark;cursor:pointer;max-width:16rem}
 .fil select:focus{outline:2px solid var(--brand-l);outline-offset:1px}
-body:not(.aba-om) .fil,.fil[hidden]{display:none!important}
+body:not(.aba-om):not(.aba-fr) .fil,.fil[hidden]{display:none!important}
 /* ---- abas ---- */
 .tabs{display:flex;gap:.3rem;margin-top:clamp(16px,1.6vw,26px);border-bottom:1px solid rgba(255,255,255,.14);overflow-x:auto;scrollbar-width:none}
 .tab{display:flex;align-items:center;gap:.5rem;background:none;border:0;border-bottom:3px solid transparent;color:rgba(255,255,255,.65);font:600 .95rem var(--f-d);padding:.7rem 1.1rem .75rem;cursor:pointer;white-space:nowrap;margin-bottom:-1px;transition:color .15s,border-color .15s,background .15s;border-radius:6px 6px 0 0}
@@ -245,6 +274,9 @@ body:not(.aba-om) .fil,.fil[hidden]{display:none!important}
 .tab .tb:empty{display:none}
 .tab[aria-selected=true] .tb{background:var(--brand)}
 body.aba-om .band,body.aba-om .wrap>:not(#omSec):not(#omVazio){display:none!important}
+body.aba-fr .band,body.aba-fr .wrap>:not(#frSec):not(#frVazio){display:none!important}
+body:not(.aba-fr) #frSec,body:not(.aba-fr) #frVazio,#frSec[hidden],#frVazio[hidden]{display:none!important}
+body.aba-fr .hero #chips,body.aba-fr .hero .dr{display:none!important}
 body:not(.aba-om) #omSec,body:not(.aba-om) #omVazio{display:none!important}
 #omVazio[hidden],#omSec[hidden]{display:none!important}
 body.aba-om #omSec{margin-top:0}
@@ -272,6 +304,8 @@ body.aba-om #omSec{margin-top:0}
 .omb{display:flex;flex-direction:column;gap:.3rem}
 .omb .omr{display:flex;flex-direction:column;gap:.3rem;padding:.4rem .5rem;border-radius:4px}
 .omb .omr:hover{background:#F3F6FA}
+.omb .omr{box-sizing:border-box;min-width:0}
+.frcli>*,.frmapw>*{min-width:0}
 .omb .top{display:flex;justify-content:space-between;gap:.8rem;align-items:baseline}
 .omb .nm{font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .omb .top b{font:700 .95rem var(--f-d);flex:none}
@@ -429,6 +463,7 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
 <nav class="tabs" role="tablist" aria-label="Seções do painel">
   <button type="button" role="tab" class="tab" id="tabOp" data-aba="op" aria-selected="true"><span class="ti">▤</span>Operação <small>Trello</small><b class="tb" id="tbOp"></b></button>
   <button type="button" role="tab" class="tab" id="tabOm" data-aba="om" aria-selected="false"><span class="ti">⚙</span>Manutenção <small>O.M.</small><b class="tb" id="tbOm"></b></button>
+  <button type="button" role="tab" class="tab" id="tabFr" data-aba="fr" aria-selected="false"><span class="ti">◉</span>Frota <small>Patrimônio</small><b class="tb" id="tbFr"></b></button>
 </nav>
 </div></section>
 <section class="band"><div class="in">
@@ -500,6 +535,26 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
 <div class="d omnote" id="omN"></div>
 </div>
 
+<div id="frVazio" class="panel omvazio"><h2>Nenhum relatório de patrimônio carregado</h2><p class="d">Suba a planilha de patrimônio exportada do sistema na pasta <b>planilhas</b> do GitHub, com <b>patrimonio</b> no nome do arquivo (ex.: <b>patrimonio.xlsx</b>).</p></div>
+<div id="frSec" hidden>
+<div class="frtop"><div class="slabel" id="lblFr">Frota · onde estão os equipamentos</div><div class="chips frchips" id="frChips" role="group" aria-label="Filtrar por grupo"></div></div>
+<section class="kpis" id="kpiFr"></section>
+<section class="frg">
+  <div class="panel"><div class="ph"><div><h2>Onde estão os equipamentos locados</h2><p class="d">Quantidade locada por estado (pelo endereço da obra). Clique num estado para ver a lista.</p></div></div>
+    <div class="frmapw"><div class="frmap" id="frMap"></div><div class="omb" id="frUf"></div></div></div>
+  <div class="panel"><div class="ph"><div><h2>Utilização da frota por grupo</h2><p class="d">Locados × disponíveis × manutenção. Taxa de utilização = locados ÷ (locados + disponíveis + manutenção/inspeção).</p></div><div class="legend" id="frStLg"></div></div><div id="frUt"></div></div>
+</section>
+<section class="panel"><div class="ph"><div><h2>Clientes com mais equipamentos locados</h2><p class="d">Os 15 clientes com mais patrimônios em locação agora, por grupo. Clique para ver os equipamentos e as obras.</p></div><div class="legend" id="frGLg"></div></div><div class="omb frcli" id="frCli"></div></section>
+<section class="omg2">
+  <div class="panel"><div class="ph"><div><h2>Há quanto tempo está locado</h2><p class="d">Dias no status atual dos equipamentos locados.</p></div></div><div class="omb" id="frAgL"></div></div>
+  <div class="panel"><div class="ph"><div><h2>Disponíveis parados há</h2><p class="d">Dias sem movimentação dos equipamentos disponíveis: frota ociosa.</p></div></div><div class="omb" id="frAgD"></div></div>
+</section>
+<section class="panel"><div class="ph"><div><h2>Onde está meu equipamento?</h2><p class="d">Busque por patrimônio, equipamento, cliente, obra, cidade ou estado.</p></div>
+  <div class="toolbar"><input type="search" id="frQ" class="frq" placeholder="Ex.: EM-1274, Cortag, Araraquara…" aria-label="Buscar equipamento"><select id="frSt" class="frsel" aria-label="Status"><option value="loc">Locados</option><option value="disp">Disponíveis</option><option value="man">Manutenção / inspeção</option><option value="all">Todos</option></select><button class="btn" id="frCsv">Exportar CSV</button></div></div>
+  <div class="d" id="frQN"></div><div class="mtw" id="frTb"></div></section>
+<div class="d omnote" id="frN"></div>
+</div>
+
 <footer id="foot"></footer>
 </div>
 <div id="tip" role="tooltip"></div>
@@ -513,6 +568,8 @@ const ATUALIZADO_EM=/*QUANDO*/'';
 const D=/*DATA*/[];
 const OM=/*OM*/[];
 const OMFONTE=/*OMFONTE*/'';
+const FROTA=/*FROTA*/[];
+const FROTAFONTE=/*FROTAFONTE*/'';
 /* máquinas de solda têm categoria própria na manutenção */
 const SOLDA='Máquina de solda';
 OM.forEach(o=>{if(/SOLDA/i.test(o.eq||''))o.cat=SOLDA});
@@ -879,7 +936,7 @@ let omMes=null;
 /* filial: vem da coluna "Filial" da planilha; a escolha fica guardada neste navegador */
 let filial='all';try{filial=localStorage.getItem('lma-filial')||'all'}catch(e){}
 const OMF=()=>filial==='all'?OM:OM.filter(o=>(o.fil||'')===filial);
-const FILIAIS=[...new Set(OM.map(o=>o.fil||''))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+const FILIAIS=[...new Set([...OM,...FROTA].map(o=>o.fil||''))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR'));
 if(filial!=='all'&&!FILIAIS.includes(filial))filial='all';
 /* variação de O.M.: subir corretiva/total é ruim (vermelho); preventiva e inspeção ficam neutras */
 const varOM=(v,a,t)=>{if(a==null)return'<span class="mv0">–</span>';if(!a)return v?'<span class="pill neutral">novo</span>':'<span class="mv0">–</span>';
@@ -1019,6 +1076,10 @@ const fdata=s=>s?`${s.slice(8,10)}/${s.slice(5,7)}/${s.slice(0,4)}`:'–';
 let detAtual=null;
 function abrirDet(key){
   const d=DET[key];if(!d)return;detAtual=d;
+  if(d.fr){const rows=d.rows.slice();d.view=rows;$('mdT').textContent=d.t;
+    $('mdS').textContent=`${rows.length.toLocaleString('pt-BR')} ${rows.length===1?'equipamento':'equipamentos'} · ${filial==='all'?(FILIAIS.length>1?'todas as filiais':(FILIAIS[0]||'')):filial}${frGrupo==='all'?'':' · '+frGrupo}${rows.length>400?' · mostrando 400 (exporte o CSV para ver todos)':''}`;
+    $('mdB').innerHTML=rows.length?tabelaFrota(rows.slice(0,400)):'<p class="vazio">Nenhum equipamento.</p>';
+    $('md').hidden=false;document.body.style.overflow='hidden';$('mdX').focus();return}
   if(d.om){const rows=d.keep?d.rows.slice():d.rows.slice().sort((a,b)=>(b.ab||'').localeCompare(a.ab||''));d.view=rows;
     $('mdT').textContent=d.t;$('mdS').textContent=`${rows.length} ${rows.length===1?'ordem':'ordens'} de manutenção · ${filial==='all'?(FILIAIS.length>1?'todas as filiais':(FILIAIS[0]||'')):filial} · ${cat==='all'?'todos os equipamentos':cat} · ${perTxt()}`;
     $('mdB').innerHTML=rows.length?tabelaOM(rows):'<p class="vazio">Nenhuma O.M. nesta situação para o filtro escolhido.</p>';
@@ -1045,6 +1106,7 @@ function fecharDet(){$('md').hidden=true;document.body.style.overflow=''}
 document.addEventListener('click',e=>{
   const b=e.target.closest('.det,.omr');if(b){abrirDet(b.dataset.det);return}
   if(e.target.id==='md'||e.target.closest('#mdX'))fecharDet();
+  if(e.target.closest('#mdCsv')&&detAtual&&detAtual.fr){csvFrota(detAtual.view,'lma-frota-'+detAtual.t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-')+'.csv');return}
   if(e.target.closest('#prodCsv')&&prodDados){
     const L=[['Responsável','O.M. no mês','Horas efetivas','Horas disponíveis','Ocupação %','Esperado até hoje (h)']].concat(prodDados.R.map(r=>[r.nome,r.oms.length,f1(r.h),HORAS_MES,Math.round(r.pct),f1(prodDados.esper)]));
     const csv='\ufeff'+L.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
@@ -1068,7 +1130,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('md').hidden)fecharDet()});
-document.addEventListener('change',e=>{if(e.target.id==='prodMes'){prodMes=e.target.value;produtividade();return}if(e.target.id==='filSel'){filial=e.target.value;try{localStorage.setItem('lma-filial',filial)}catch(_){}renderOM()}});
+document.addEventListener('change',e=>{if(e.target.id==='prodMes'){prodMes=e.target.value;produtividade();return}if(e.target.id==='filSel'){filial=e.target.value;try{localStorage.setItem('lma-filial',filial)}catch(_){}renderOM();renderFrota()}});
 const syncRange=()=>{$('dIni').value=dIni;$('dFim').value=dFim;setRange()};
 $('dIni').onchange=e=>{if(!e.target.value)return;dIni=e.target.value;if(dIni>dFim)dFim=dIni;syncRange();render()};
 $('dFim').onchange=e=>{if(!e.target.value)return;dFim=e.target.value;if(dFim<dIni)dIni=dFim;syncRange();render()};
@@ -1082,18 +1144,115 @@ document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.clo
 $('pos').textContent='atualizado em '+(ATUALIZADO_EM||'');$('pos2').textContent='Atualizado em '+(ATUALIZADO_EM||'')+' · atualização automática a cada 5 min';
 try{const h=decodeURIComponent(location.hash.slice(1));if(CATS.some(c=>c[0]===h))cat=h}catch(e){}
 chips();render();
+/* ---------- frota: relatório de patrimônio ---------- */
+const GR_COR={'Máquina de solda':'#2A8C82','Empilhadeira':'#9DBCE6','Gerador':'#3E6FB8','Ativos diversos':'#4A5263','Sublocação':'#E39B2F'};
+const colG=g=>GR_COR[g]||'#C3C9D2';
+const ST_FR=[['Locado','var(--brand)',x=>/^locado/i.test(x)],['Disponível','#C9D6E8',x=>/^dispon/i.test(x)],['Manutenção / inspeção','#E39B2F',x=>/manuten|inspe/i.test(x)&&!/^locado/i.test(x)],['Fora de uso','#C3C9D2',x=>/fora de uso/i.test(x)]];
+const stFr=x=>(ST_FR.find(s=>s[2](x||''))||ST_FR[3])[0];
+const isLoc=f=>/^locado/i.test(f.st||''),isDisp=f=>/^dispon/i.test(f.st||''),isMan=f=>stFr(f.st)==='Manutenção / inspeção';
+const cliFr=f=>f.fan||f.cli||'—';
+let frGrupo='all',frLista=[];
+const UF_GRID={RR:[2,0],AP:[4,0],AM:[1,1],PA:[3,1],MA:[4,1],CE:[5,1],RN:[6,1],AC:[0,2],RO:[1,2],MT:[2,2],TO:[3,2],PI:[4,2],PE:[5,2],PB:[6,2],GO:[3,3],DF:[4,3],BA:[5,3],AL:[6,3],MS:[2,4],SP:[3,4],MG:[4,4],ES:[5,4],SE:[6,4],PR:[3,5],RJ:[4,5],SC:[3,6],RS:[3,7]};
+const fdia=n=>n>=365?`${f1(n/365)} anos`:`${n} dias`;
+function tabelaFrota(rows){
+  return `<table class="dt"><thead><tr>${FILIAIS.length>1?'<th>Filial</th>':''}<th>Patrimônio</th><th>Equipamento</th><th>Status</th><th>Cliente</th><th>Obra / endereço</th><th>UF</th><th class="r">No status há</th><th>Contrato</th><th>Prev. retorno</th></tr></thead><tbody>${rows.map(f=>`<tr>
+    ${FILIAIS.length>1?`<td>${esc(f.fil||'–')}</td>`:''}<td><b>${esc(f.p)}</b></td>
+    <td><span class="tag"><i style="background:${colG(f.g)};border-radius:50%"></i>${esc(f.g||'')}</span><div class="eqd">${esc(f.eq||'')}${f.mc?' · '+esc(f.mc):''}</div></td>
+    <td>${esc(f.st||'')}</td><td class="cl"><b>${esc(cliFr(f))}</b>${f.fan&&f.cli&&f.fan!==f.cli?`<span class="sm">${esc(f.cli)}</span>`:''}</td>
+    <td>${esc(f.ob&&f.ob!==f.cli?f.ob:'')}<span class="sm">${esc(f.end||'')}</span></td><td><b>${esc(f.uf||'–')}</b></td>
+    <td class="r">${fdia(f.d||0)}<span class="sm">desde ${fdh(f.um).slice(0,5)}${f.um?'/'+f.um.slice(2,4):''}</span></td><td>${esc(f.ref||'–')}</td><td>${f.pr?fdh(f.pr).slice(0,5)+'/'+f.pr.slice(0,4):'–'}</td></tr>`).join('')}</tbody></table>`;
+}
+function renderFrota(){
+  if(!FROTA.length){$('frSec').hidden=true;$('tbFr').textContent='';return}
+  $('frVazio').hidden=true;$('frSec').hidden=false;
+  $('filSel').innerHTML=(FILIAIS.length>1?'<option value="all">Todas as filiais</option>':'')+FILIAIS.map(f=>`<option value="${esc(f)}"${f===filial?' selected':''}>${esc(f)}</option>`).join('');$('filWrap').hidden=!FILIAIS.length;
+  const F0=filial==='all'?FROTA:FROTA.filter(f=>(f.fil||'')===filial);
+  const grupos=[...new Set(F0.map(f=>f.g))].sort((a,b)=>F0.filter(f=>f.g===b).length-F0.filter(f=>f.g===a).length);
+  if(frGrupo!=='all'&&!grupos.includes(frGrupo))frGrupo='all';
+  $('frChips').innerHTML=[['all','Todos']].concat(grupos.map(g=>[g,g])).map(([k,n])=>`<button type="button" class="chip" data-frg="${esc(k)}" aria-pressed="${k===frGrupo}">${k==='all'?'':`<span class="dot" style="background:${colG(k)}"></span>`}${esc(n)}</button>`).join('');
+  const F=frGrupo==='all'?F0:F0.filter(f=>f.g===frGrupo);
+  const L=F.filter(isLoc),Ds=F.filter(isDisp),Mn=F.filter(isMan),Fu=F.filter(f=>stFr(f.st)==='Fora de uso');
+  const util=pct(L.length,L.length+Ds.length+Mn.length)||0;
+  const clis=[...new Set(L.map(cliFr))],ufs=[...new Set(L.map(f=>f.uf).filter(Boolean))];
+  const medD=a=>{const v=a.map(f=>f.d||0).sort((x,y)=>x-y);return v.length?v[Math.floor(v.length/2)]:0};
+  const longos=L.filter(f=>(f.d||0)>365);
+  $('tbFr').textContent=`${L.length} locados`;
+  $('lblFr').textContent='Frota · '+(filial==='all'?(FILIAIS.length>1?'todas as filiais':(FILIAIS[0]||'')):filial)+' · '+(frGrupo==='all'?'todos os grupos':frGrupo);
+  Object.assign(DET,{frT:{fr:1,t:'Frota ativa',rows:F},frL:{fr:1,t:'Equipamentos locados',rows:L},frD:{fr:1,t:'Equipamentos disponíveis',rows:Ds},frM:{fr:1,t:'Em manutenção / inspeção',rows:Mn},frLg:{fr:1,t:'Locados há mais de 1 ano',rows:longos},frF:{fr:1,t:'Fora de uso',rows:Fu}});
+  $('kpiFr').innerHTML=[
+    kpi('Frota ativa',F.length.toLocaleString('pt-BR'),'',`${Fu.length} fora de uso · sem vendidos/sucata`,'','Patrimônios da planilha, sem vendidos, transformados, sucata e devolvidos.','frT'),
+    kpi('Locados agora',L.length.toLocaleString('pt-BR'),'',`taxa de utilização ${util}% · ${clis.length} clientes`,'','Status "Locado" (locação, manutenção no cliente, comodato, demonstração, empréstimo).','frL'),
+    kpi('Disponíveis',Ds.length.toLocaleString('pt-BR'),'',`parados há ${fdia(medD(Ds))} (mediana)`,Ds.length>L.length?'warn':'','Equipamentos com status Disponível.','frD'),
+    kpi('Manutenção / inspeção',Mn.length,'','fora de locação, na oficina','','','frM'),
+    kpi('Locados há mais de 1 ano',longos.length,'',`${pct(longos.length,L.length)||0}% dos locados · ${ufs.length} estados`,'','Equipamentos locados há mais de 365 dias no mesmo status: contratos longos ou cadastro a revisar.','frLg')].join('');
+  // mapa por UF (locados)
+  const porUf={};L.forEach(f=>{if(f.uf)(porUf[f.uf]=porUf[f.uf]||[]).push(f)});
+  const mx=Math.max(1,...Object.values(porUf).map(a=>a.length));
+  const tom=n=>{if(!n)return['#EEF1F5','var(--ink3)'];const t=Math.log(n+1)/Math.log(mx+1);const c=[[221,232,246],[157,188,230],[92,134,198],[62,111,184],[44,85,145]][Math.min(4,Math.floor(t*4.999))];return[`rgb(${c})`,t>.45?'#fff':'var(--ink)']};
+  $('frMap').innerHTML=Object.entries(UF_GRID).map(([uf,[c,r]])=>{const a=porUf[uf]||[],[bg,fg]=tom(a.length),k='frU'+uf;if(a.length)DET[k]={fr:1,t:`Locados em ${uf}`,rows:a.slice().sort((x,y)=>cliFr(x).localeCompare(cliFr(y)))};
+    return `<${a.length?'button type="button" class="omr fu"':'div class="fu"'} ${a.length?`data-det="${k}"`:''} style="grid-column:${c+1};grid-row:${r+1};background:${bg};color:${fg}" data-tip="<b>${uf}</b><br>${a.length} locados · ${new Set(a.map(cliFr)).size} clientes"><b>${uf}</b><small>${a.length||''}</small></${a.length?'button':'div'}>`}).join('');
+  const U=Object.entries(porUf).sort((a,b)=>b[1].length-a[1].length);
+  $('frUf').innerHTML=U.slice(0,8).map(([uf,a])=>`<button type="button" class="omr" data-det="frU${uf}"><span class="top"><span class="nm"><b>${uf}</b> · ${new Set(a.map(cliFr)).size} clientes</span><b>${a.length}</b></span><span class="tr"><span class="fill" style="width:${a.length/U[0][1].length*100}%"><i style="flex-grow:1;background:var(--brand)"></i></span></span><span class="sub">${pct(a.length,L.length)||0}% dos locados</span></button>`).join('')+(L.filter(f=>!f.uf).length?`<div class="d">${L.filter(f=>!f.uf).length} locados sem estado no endereço.</div>`:'');
+  // utilização por grupo
+  $('frStLg').innerHTML=ST_FR.map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('');
+  const G=[...new Set(F.map(f=>f.g))].map(g=>{const a=F.filter(f=>f.g===g);return{g,a,n:Object.fromEntries(ST_FR.map(([s])=>[s,a.filter(f=>stFr(f.st)===s)]))}}).sort((x,y)=>y.a.length-x.a.length);
+  const gm=Math.max(1,...G.map(x=>x.a.length));
+  $('frUt').innerHTML=`<div class="omb">${G.map((x,i)=>{const u=pct(x.n['Locado'].length,x.n['Locado'].length+x.n['Disponível'].length+x.n['Manutenção / inspeção'].length)||0;
+    
+    return `<div class="frut"><span class="top"><span class="nm"><span class="tag"><i style="background:${colG(x.g)};border-radius:50%"></i>${esc(x.g)}</span> · ${x.a.length.toLocaleString('pt-BR')} patrimônios</span><b class="${u<30?'neg':u>=70?'pos':''}">${u}% locado</b></span>
+      <span class="tr"><span class="fill" style="width:${x.a.length/gm*100}%">${ST_FR.map(([s,c])=>{const r=x.n[s];if(!r.length)return'';const k=`frG${i}${s}`;DET[k]={fr:1,t:`${x.g} · ${s}`,rows:r};return `<i class="omr" data-det="${k}" style="flex-grow:${r.length};background:${c}" data-tip="<b>${esc(x.g)}</b><br>${s}: ${r.length.toLocaleString('pt-BR')}"></i>`}).join('')}</span></span></div>`}).join('')}</div>`;
+  // clientes
+  const pc={};L.forEach(f=>(pc[cliFr(f)]=pc[cliFr(f)]||[]).push(f));
+  const C=Object.entries(pc).sort((a,b)=>b[1].length-a[1].length).slice(0,15),cm=C.length?C[0][1].length:1;
+  const gs=[...new Set(L.map(f=>f.g))];
+  $('frGLg').innerHTML=gs.map(g=>`<span><i style="background:${colG(g)}"></i>${esc(g)}</span>`).join('');
+  $('frCli').innerHTML=C.length?C.map(([c,a],i)=>{const k='frC'+i;DET[k]={fr:1,t:`Locados · ${c}`,rows:a.slice().sort((x,y)=>(x.ob||'').localeCompare(y.ob||''))};const ob=new Set(a.map(f=>f.ob||f.end)).size,uf=[...new Set(a.map(f=>f.uf).filter(Boolean))];
+    return `<button type="button" class="omr" data-det="${k}" data-tip="<b>${esc(c)}</b><br>${gs.filter(g=>a.some(f=>f.g===g)).map(g=>`${g}: ${a.filter(f=>f.g===g).length}`).join('<br>')}"><span class="top"><span class="nm">${esc(c)}</span><b>${a.length}</b></span>
+      <span class="tr"><span class="fill" style="width:${a.length/cm*100}%">${gs.map(g=>{const n=a.filter(f=>f.g===g).length;return n?`<i style="flex-grow:${n};background:${colG(g)}"></i>`:''}).join('')}</span></span><span class="sub">${ob} ${ob===1?'obra':'obras'} · ${uf.join(', ')||'sem UF'}</span></button>`}).join(''):'<div class="vz">Nenhum equipamento locado.</div>';
+  // aging
+  const FX=[[0,30,'Até 30 dias'],[31,90,'31 a 90 dias'],[91,180,'3 a 6 meses'],[181,365,'6 meses a 1 ano'],[366,730,'1 a 2 anos'],[731,1e9,'Mais de 2 anos']];
+  const ag=(id,rows,kp,cor)=>{const B=FX.map(([a,b,n],i)=>{const r=rows.filter(f=>(f.d||0)>=a&&(f.d||0)<=b);DET[kp+i]={fr:1,t:n,rows:r.slice().sort((x,y)=>(y.d||0)-(x.d||0)),keep:1};return[n,r]}),m=Math.max(1,...B.map(b=>b[1].length));
+    $(id).innerHTML=B.map(([n,r],i)=>`<button type="button" class="omr" data-det="${kp+i}"><span class="top"><span class="nm">${n}</span><b>${r.length.toLocaleString('pt-BR')}</b></span><span class="tr"><span class="fill" style="width:${r.length/m*100}%"><i style="flex-grow:1;background:${cor}"></i></span></span><span class="sub">${pct(r.length,rows.length)||0}%</span></button>`).join('')};
+  ag('frAgL',L,'frAL','var(--brand)');ag('frAgD',Ds,'frAD','#8FA6C4');
+  $('frN').textContent=`Fonte: relatório de patrimônio do sistema (${FROTAFONTE||'planilha'}). Foto do momento da exportação: suba a planilha nova para atualizar. Estado = sigla no fim do endereço da obra.`;
+  buscaFrota();
+}
+function buscaFrota(){
+  if(!FROTA.length)return;
+  const F0=(filial==='all'?FROTA:FROTA.filter(f=>(f.fil||'')===filial)).filter(f=>frGrupo==='all'||f.g===frGrupo);
+  const st=$('frSt').value,q=sem($('frQ').value.trim());
+  const base=F0.filter(f=>st==='all'||(st==='loc'?isLoc(f):st==='disp'?isDisp(f):isMan(f)));
+  frLista=q?base.filter(f=>sem([f.p,f.eq,f.cli,f.fan,f.ob,f.end,f.uf,f.ref,f.mc].join(' ')).includes(q)):base;
+  frLista.sort((a,b)=>cliFr(a).localeCompare(cliFr(b))||(a.p||'').localeCompare(b.p||''));
+  const MAXL=150;
+  $('frQN').textContent=`${frLista.length.toLocaleString('pt-BR')} equipamentos encontrados${frLista.length>MAXL?` · mostrando os ${MAXL} primeiros (refine a busca ou exporte o CSV)`:''}`;
+  $('frTb').innerHTML=frLista.length?tabelaFrota(frLista.slice(0,MAXL)):'<p class="vazio">Nada encontrado.</p>';
+}
+const sem=t=>(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const csvFrota=(rows,nome)=>{const L=[['Filial','Patrimônio','Grupo','Equipamento','Marca','Status','Cliente','Razão social','Obra','Endereço','UF','Dias no status','Última movimentação','Contrato','Previsão retorno']]
+  .concat(rows.map(f=>[f.fil,f.p,f.g,f.eq,f.mc,f.st,cliFr(f),f.cli,f.ob,f.end,f.uf,f.d||0,fdh(f.um),f.ref,f.pr?fdh(f.pr):'']));
+  const csv='\ufeff'+L.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=nome;a.click()};
+document.addEventListener('input',e=>{if(e.target.id==='frQ')buscaFrota()});
+document.addEventListener('change',e=>{if(e.target.id==='frSt')buscaFrota()});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-frg]');if(g){frGrupo=g.dataset.frg;renderFrota();return}
+  if(e.target.closest('#frCsv'))csvFrota(frLista,`lma-frota-${TODAY}.csv`)});
+renderFrota();
+
 /* ---------- abas: Operação / Manutenção (lembrada no endereço, sobrevive ao recarregar) ---------- */
 const HERO={op:['Painel de operações · Trello','Remessas e desmobilizações <em>em tempo real</em>','Entregas, retiradas e SLA dos equipamentos da LMA Locações'],
-            om:['Painel de manutenção · relatório de O.M.','Manutenção e oficina <em>em tempo real</em>','Ordens de manutenção, tempo parado e tipos de O.M. por equipamento']};
+            om:['Painel de manutenção · relatório de O.M.','Manutenção e oficina <em>em tempo real</em>','Ordens de manutenção, tempo parado e tipos de O.M. por equipamento'],
+            fr:['Painel de frota · relatório de patrimônio','Onde estão <em>os equipamentos</em>','Equipamentos locados por cliente, obra e estado, utilização e frota ociosa']};
+const HASH={om:'#manutencao',fr:'#frota'},abaDoHash=()=>location.hash==='#manutencao'?'om':location.hash==='#frota'?'fr':'op';
 function aba(a,push){
-  a=a==='om'?'om':'op';document.body.classList.toggle('aba-om',a==='om');
+  a=HERO[a]?a:'op';document.body.classList.toggle('aba-om',a==='om');document.body.classList.toggle('aba-fr',a==='fr');
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.aba===a));
   const h=HERO[a];$('heroEy').textContent=h[0];$('heroH1').innerHTML=h[1];$('heroSub').textContent=h[2];
-  if(push){history.replaceState(null,'',a==='om'?'#manutencao':location.pathname+location.search);window.scrollTo({top:0,behavior:'smooth'})}
+  if(push){history.replaceState(null,'',HASH[a]||location.pathname+location.search);window.scrollTo({top:0,behavior:'smooth'})}
 }
 document.addEventListener('click',e=>{const t=e.target.closest('.tab');if(t)aba(t.dataset.aba,1)});
-window.addEventListener('hashchange',()=>aba(location.hash==='#manutencao'?'om':'op'));
-aba(location.hash==='#manutencao'?'om':'op');
+window.addEventListener('hashchange',()=>aba(abaDoHash()));
+aba(abaDoHash());
 $('tbOp').textContent=(()=>{const n=D.filter(c=>isOpen(c)&&c.fluxo==='remessa').length;return n?`${n} em andamento`:''})();
 if(/^https?:/.test(location.protocol))setTimeout(()=>location.reload(),5*60*1000);
 </script>

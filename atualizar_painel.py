@@ -368,6 +368,8 @@ def ler_om():
         # ordena por data do envio; empate → a planilha que chega mais longe nas datas
         lidas = []
         for ct, nome, conteudo in versoes:
+            if 'patrim' in sem_acento(nome).lower():
+                continue   # planilha de patrimônio é lida por ler_frota()
             try:
                 oms = _parse_om(conteudo, nome)
             except Exception as e:  # noqa: BLE001
@@ -393,6 +395,63 @@ def ler_om():
         return oms, nome
     except Exception as e:  # noqa: BLE001
         print(f'  ! Não consegui ler o relatório de O.M.: {e}')
+        return [], ''
+
+
+# ---------------------------------------------------------------------------
+#  Frota / locação: relatório de patrimônio (arquivo com "patrimonio" no nome,
+#  na pasta planilhas/). É uma foto do momento: vale só o arquivo mais novo.
+# ---------------------------------------------------------------------------
+_UFS = set('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split())
+_FORA_FROTA = ('vendido', 'transformado', 'sucata', 'devolvido')
+_GRUPOS = {'MAQUINA DE SOLDA': 'Máquina de solda', 'EMPILHADEIRA': 'Empilhadeira', 'GERADORES DE ENERGIA': 'Gerador',
+           'ATIVOS DIVERSOS': 'Ativos diversos', 'SUBLOCAÇÃO': 'Sublocação', 'SUBLOCACAO': 'Sublocação', 'USO E CONSUMO': 'Uso e consumo'}
+
+
+def ler_frota():
+    try:
+        pasta = Path(__file__).with_name('planilhas')
+        arqs = [a for a in pasta.glob('*') if a.suffix.lower() in ('.xlsx', '.csv') and 'patrim' in sem_acento(a.name).lower()] if pasta.exists() else []
+        if not arqs:
+            return [], ''
+        arq = max(arqs, key=lambda a: (a.stat().st_mtime, a.name))
+        conteudo = arq.read_bytes()
+        linhas = _xlsx_linhas(conteudo) if conteudo[:2] == b'PK' else _csv_linhas(conteudo)
+        cab = [str(c or '').strip() for c in linhas[0]]
+        idx = {c: i for i, c in enumerate(cab)}
+        falta = [c for c in ('Patrimônio', 'Status', 'Equipamento', 'Grupo') if c not in idx]
+        if falta:
+            print(f'  ! {arq.name} ignorada: faltam as colunas {falta}')
+            return [], ''
+        col_fil = next((c for c in cab if sem_acento(c).strip().lower() in ('matriz', 'filial', 'unidade')), None)
+        frota = []
+        for lin in linhas[1:]:
+            g = lambda c: lin[idx[c]] if c in idx and idx[c] < len(lin) else None
+            t = lambda c: ' '.join(str(g(c)).split()) if g(c) not in (None, '') else ''
+            st = t('Status')
+            if not t('Patrimônio') or not st or any(x in sem_acento(st).lower() for x in _FORA_FROTA):
+                continue
+            end = t('Endereço da obra')
+            m = re.search(r'\b([A-Z]{2})\s*$', end)
+            ref = t('Referência')
+            pr = g('Previsão retorno')
+            try:
+                dias = int(float(g('Dias St. Atual') or 0))
+            except ValueError:
+                dias = 0
+            grupo = t('Grupo').upper()
+            frota.append(dict(
+                p=t('Patrimônio').strip('*').strip(), eq=t('Equipamento'), g=_GRUPOS.get(grupo, grupo.title() or 'Sem grupo'),
+                st=st, cli=t('Localização / cliente / equipamento'), fan=t('Nome fantasia'), ob=t('Nome da obra'), end=end,
+                uf=m.group(1) if m and m.group(1) in _UFS else '', um=_data(g('Última Mov.')), d=dias,
+                pr=_data(pr) if pr not in (None, '') and not str(pr).lower().startswith('sem') else None,
+                ref=ref if re.match(r'^[A-Z]{2,3}\.\d', ref) else '', mc=t('Marca'),
+                fil=(t(col_fil).title() if col_fil and t(col_fil) else FILIAL_PADRAO)))
+            frota[-1] = {k: v for k, v in frota[-1].items() if v not in ('', None, 0)}   # arquivo menor
+        print(f'  {len(frota)} patrimônios da frota lidos ({arq.name})')
+        return frota, arq.name
+    except Exception as e:  # noqa: BLE001
+        print(f'  ! Não consegui ler o relatório de patrimônio: {e}')
         return [], ''
 
 
@@ -440,6 +499,9 @@ def main():
     oms, fonte_om = ler_om()
     html = html.replace('/*OM*/[]', json.dumps(oms, ensure_ascii=False))
     html = html.replace("/*OMFONTE*/''", json.dumps(fonte_om))
+    frota, fonte_frota = ler_frota()
+    html = html.replace('/*FROTA*/[]', json.dumps(frota, ensure_ascii=False, separators=(',', ':')))
+    html = html.replace("/*FROTAFONTE*/''", json.dumps(fonte_frota))
     html = html.replace("/*QUANDO*/''", json.dumps(hoje.strftime('%d/%m/%Y %H:%M')))
     (AQUI / 'painel.html').write_text(html, encoding='utf-8')
     print(f'{len(dados)} clientes gravados em painel.html ({hoje:%d/%m/%Y %H:%M})')
