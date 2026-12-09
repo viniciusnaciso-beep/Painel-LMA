@@ -299,6 +299,7 @@ def _parse_om(conteudo, nome):
     if falta:
         print(f'  ! {nome} ignorada: faltam as colunas {falta}')
         return []
+    col_tec = next((c for c in cab if 'TECNICO' in sem_acento(c).upper() and 'MECANICO' in sem_acento(c).upper()), None)
     col_fil = next((c for c in cab if sem_acento(c).strip().lower() in ('filial', 'unidade', 'filial/unidade')), None)
     padrao = os.environ.get('OM_FILIAL_PADRAO', '').strip() or FILIAL_PADRAO
     oms = []
@@ -311,6 +312,7 @@ def _parse_om(conteudo, nome):
         o.update({k: _data(g(c)) for c, k in _DATAS.items()})
         o['pat'] = re.sub(r'\s+SN:.*$', '', o['pat'])
         o['cat'] = _cat_om(o['eq'], o['pat'])
+        o['tec'] = ' '.join(str(g(col_tec) or '').split()) if col_tec else ''
         fil = str(g(col_fil) or '').strip() if col_fil else ''
         o['fil'] = ' '.join(fil.split()).title() if fil else padrao
         oms.append(o)
