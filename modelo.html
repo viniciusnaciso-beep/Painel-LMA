@@ -947,7 +947,8 @@ function produtividade(){
   prodDados={R,esper,mes:prodMes};
   const tot=R.reduce((s,r)=>s+r.h,0),med=R.length?tot/R.length:0,mx=Math.max(HORAS_MES,...R.map(r=>r.h));
   $('prodCap').textContent=HORAS_MES;
-  $('prodK').innerHTML=[['Técnicos com O.M.',R.length,''],['Horas efetivas no mês',f1(tot),'h'],['Média por técnico',f1(med),'h'],['Ocupação média',R.length?Math.round(med/HORAS_MES*100):0,'%'],['Esperado até hoje',f1(esper),'h de '+HORAS_MES]]
+  const capEq=HORAS_MES*R.length;
+  $('prodK').innerHTML=[['Técnicos com O.M.',R.length,''],['Horas efetivas da equipe',f1(tot),`h de ${capEq.toLocaleString('pt-BR')} h (${R.length} × ${HORAS_MES} h)`],['Média por técnico',f1(med),'h de '+HORAS_MES+' h'],['Ocupação média',R.length?Math.round(med/HORAS_MES*100):0,'%'],['Esperado até hoje, por técnico',f1(esper),'h de '+HORAS_MES+' h']]
     .map(([l,v,u])=>`<div><span>${l}</span><b>${v}<small> ${u}</small></b></div>`).join('');
   $('prodL').innerHTML=R.length?R.map((r,i)=>{const k='omProd'+i;DET[k]={om:1,t:`${r.nome} · ${mesNome(prodMes)}`,rows:r.oms.slice().sort((a,b)=>(b.ab||'').localeCompare(a.ab||'')),keep:1};
     const st=r.h>=esper?'ok':r.h>=esper*.6?'mid':'low';
