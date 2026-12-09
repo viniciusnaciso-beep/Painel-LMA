@@ -205,6 +205,30 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 .mt .r{text-align:right}.mt .mm{text-transform:capitalize;font-weight:700}.mt .tt{font-weight:800}
 .mt .pos{color:var(--good)}.mt .neg{color:var(--bad)}.mt .mv0{color:var(--ink3)}
 .mt tbody tr:first-child td{background:#F6F8FB}
+/* ---- produtividade ---- */
+.msel{display:inline-flex;align-items:center;gap:.4rem;font:500 .8rem var(--f-b);color:var(--ink2)}
+.msel select{border:1px solid var(--line);border-radius:4px;padding:.4rem .6rem;font:600 .82rem var(--f-b);background:#fff;color:var(--ink);text-transform:capitalize}
+.prodk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.6rem}
+.prodk>div{background:#F6F8FB;border-radius:var(--r);padding:.7rem .9rem;display:flex;flex-direction:column;gap:.2rem}
+.prodk span{font:600 .68rem var(--f-b);text-transform:uppercase;letter-spacing:.06em;color:var(--ink2)}
+.prodk b{font:800 1.4rem var(--f-d);color:var(--ink)}
+.prodk small{font:600 .75rem var(--f-b);color:var(--ink3)}
+.prodlg .mk{width:2px!important;height:.9rem!important;background:var(--ink)!important;border-radius:0!important}
+.prod{display:flex;flex-direction:column;gap:.15rem}
+.prow{display:grid;grid-template-columns:minmax(10rem,17rem) 1fr 7.5rem;gap:1rem;align-items:center;padding:.55rem .5rem;border-radius:4px}
+.prow:hover{background:#F3F6FA}
+.prow .pn{display:flex;flex-direction:column;min-width:0}
+.prow .pn b{font:600 .85rem var(--f-b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow small{font-size:.72rem;color:var(--ink3)}
+.prow .pb{position:relative;height:1.1rem}
+.prow .pcap{position:absolute;left:0;top:0;bottom:0;background:var(--track);border-radius:3px}
+.prow .pf{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--brand)}
+.prow .pmk{position:absolute;top:-.2rem;bottom:-.2rem;width:2px;background:var(--ink);opacity:.75}
+.prow .pv{display:flex;flex-direction:column;text-align:right}
+.prow .pv b{font:800 1rem var(--f-d)}
+#prodSec[hidden]{display:none!important}
+@media (max-width:1100px){.prodk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.prodk{grid-template-columns:repeat(2,minmax(0,1fr))}.prow{grid-template-columns:1fr auto;gap:.3rem .8rem}.prow .pb{grid-column:1/-1;grid-row:2}}
 /* ---- filial ---- */
 .fil{display:inline-flex;align-items:center;gap:.4rem;font:500 .8rem var(--f-b);color:rgba(255,255,255,.75)}
 .fil select{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:4px;padding:.45rem 1.8rem .45rem .7rem;font:600 .82rem var(--f-b);color-scheme:dark;cursor:pointer;max-width:16rem}
@@ -453,6 +477,14 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
 <section class="omg2">
   <div class="panel"><div class="ph"><div><h2>Tempo médio parado na manutenção</h2><p class="d">Por tipo de equipamento: da abertura da O.M. até a entrega do equipamento (O.M. ainda abertas contam até agora).</p></div></div><div class="omb omtp" id="omPar"></div></div>
   <div class="panel"><div class="ph"><div><h2>Equipamentos que mais ficaram parados</h2><p class="d">Por patrimônio: tempo médio parado e quantas O.M. teve no período.</p></div></div><div class="omb omtp" id="omParEq"></div></div>
+</section>
+<section class="panel" id="prodSec">
+  <div class="ph"><div><h2>Produtividade dos técnicos</h2><p class="d">Horas efetivas em O.M. de cada responsável pela execução, contra as <b id="prodCap">220</b> h disponíveis no mês. Duração de cada O.M. = da abertura à entrega do equipamento, contando só o horário de trabalho.</p></div>
+  <div class="toolbar"><label class="msel">Mês <select id="prodMes"></select></label><button class="btn" id="prodCsv">Exportar CSV</button></div></div>
+  <div class="prodk" id="prodK"></div>
+  <div class="legend prodlg"><span><i style="background:var(--brand)"></i>Horas efetivas</span><span><i style="background:var(--track);outline:1px solid var(--line)"></i>Disponível no mês</span><span><i class="mk"></i>Esperado até hoje</span></div>
+  <div class="prod" id="prodL"></div>
+  <p class="d" id="prodN"></p>
 </section>
 <section class="omg">
   <div class="panel"><div class="ph"><div><h2>Tipo de O.M.</h2><p class="d">Corretivas, preventivas, pinturas e inspeções.</p></div></div><div class="omb" id="omTp"></div></div>
@@ -876,6 +908,50 @@ function omMensal(){
      return linhas.map((t,j)=>`<tr${j===0?' class="g0"':''}>${j===0?`<td rowspan="${linhas.length+1}" class="mm">${catTag(eq)}</td>`:''}<td><i class="sw" style="background:${colT(t)}"></i>${t}</td>${meses.map(mk=>`<td class="r">${n(mk,eq,t)||'<span class="mv0">0</span>'}</td>`).join('')}<td class="r">${varOM(n(meses[ult],eq,t),ult?n(ant(ult),eq,t):null,t)}</td></tr>`).join('')
        +`<tr class="tt0"><td><b>Total</b></td>${meses.map(mk=>`<td class="r tt">${tot(mk,eq)}</td>`).join('')}<td class="r">${varOM(tot(meses[ult],eq),ult?tot(ant(ult),eq):null,'total')}</td></tr>`}).join('')}</tbody>`;
 }
+/* ---------- produtividade dos técnicos ----------
+   Jornada usada para contar horas efetivas (ajuste aqui se o horário da oficina for outro):
+   seg a sex, 07:00–12:00 e 13:00–17:48 = 8h48/dia = 44 h/semana ≈ 220 h/mês. */
+const HORAS_MES=220;
+const JORNADA=[[7,12],[13,17.8]];               // faixas de trabalho (horas do dia)
+const DIAS_UTEIS=[1,2,3,4,5];                    // 1=seg … 6=sáb
+const hUteis=(a,b)=>{ // horas de trabalho entre dois instantes (ms)
+  if(!(b>a))return 0;let h=0;const d=new Date(a);d.setHours(0,0,0,0);
+  for(;d.getTime()<b;d.setDate(d.getDate()+1)){
+    if(!DIAS_UTEIS.includes(d.getDay()))continue;
+    for(const [i,f] of JORNADA){const s=d.getTime()+i*36e5,e=d.getTime()+f*36e5;h+=Math.max(0,Math.min(b,e)-Math.max(a,s))/36e5}
+  }return h};
+let prodMes=null,prodDados=null;
+function produtividade(){
+  // O.M. aberta só conta se já estiver em trabalho (etapas 2 a 5); "1 - aguarda liberação" não é hora trabalhada
+  const L=OMF().filter(o=>o.ab&&o.resp&&!(omFim(o)==null&&/^1\b/.test(o.of)));
+  const meses=[...new Set(L.map(o=>o.ab.slice(0,7)))].sort().reverse();
+  if(!meses.length){$('prodSec').hidden=true;return}
+  $('prodSec').hidden=false;
+  if(!prodMes||!meses.includes(prodMes))prodMes=meses.includes(mesKey(NOW))?mesKey(NOW):meses[0];
+  $('prodMes').innerHTML=meses.map(mk=>`<option value="${mk}"${mk===prodMes?' selected':''}>${mesNome(mk)}</option>`).join('');
+  const [y,m]=prodMes.split('-').map(Number),ini=new Date(y,m-1,1).getTime(),fim=new Date(y,m,1).getTime();
+  // capacidade proporcional até hoje (marcador): horas úteis do mês já passadas / horas úteis do mês
+  const huMes=hUteis(ini,fim),huAte=hUteis(ini,Math.min(NOW,fim)),esper=HORAS_MES*(huMes?huAte/huMes:1);
+  const T={};
+  L.forEach(o=>{const a=omT(o.ab),b=omFim(o)??NOW;if(b<=ini||a>=fim)return;
+    const t=T[o.resp]||(T[o.resp]={nome:o.resp,iv:[],oms:[]});t.iv.push([Math.max(a,ini),Math.min(b,fim)]);t.oms.push(o)});
+  const R=Object.values(T).map(t=>{ // une intervalos sobrepostos: O.M. em paralelo não contam em dobro
+    const iv=t.iv.sort((p,q)=>p[0]-q[0]),U=[];iv.forEach(([a,b])=>{const u=U[U.length-1];if(u&&a<=u[1])u[1]=Math.max(u[1],b);else U.push([a,b])});
+    const h=U.reduce((s,[a,b])=>s+hUteis(a,b),0);return {...t,h,pct:h/HORAS_MES*100,abertas:t.oms.filter(o=>omFim(o)==null).length}}).sort((p,q)=>q.h-p.h);
+  prodDados={R,esper,mes:prodMes};
+  const tot=R.reduce((s,r)=>s+r.h,0),med=R.length?tot/R.length:0,mx=Math.max(HORAS_MES,...R.map(r=>r.h));
+  $('prodCap').textContent=HORAS_MES;
+  $('prodK').innerHTML=[['Técnicos com O.M.',R.length,''],['Horas efetivas no mês',f1(tot),'h'],['Média por técnico',f1(med),'h'],['Ocupação média',R.length?Math.round(med/HORAS_MES*100):0,'%'],['Esperado até hoje',f1(esper),'h de '+HORAS_MES]]
+    .map(([l,v,u])=>`<div><span>${l}</span><b>${v}<small> ${u}</small></b></div>`).join('');
+  $('prodL').innerHTML=R.length?R.map((r,i)=>{const k='omProd'+i;DET[k]={om:1,t:`${r.nome} · ${mesNome(prodMes)}`,rows:r.oms.slice().sort((a,b)=>(b.ab||'').localeCompare(a.ab||'')),keep:1};
+    const st=r.h>=esper?'ok':r.h>=esper*.6?'mid':'low';
+    return `<button type="button" class="omr prow" data-det="${k}" data-tip="<b>${esc(r.nome)}</b><br>${f1(r.h)} h efetivas de ${HORAS_MES} h (${Math.round(r.pct)}%)<br>Esperado até hoje: ${f1(esper)} h<br>${r.oms.length} O.M.${r.abertas?` · ${r.abertas} ainda abertas (contam até agora)`:''}">
+      <span class="pn"><b title="${esc(r.nome)}">${esc(r.nome)}</b><small>${r.oms.length} O.M.${r.abertas?` · ${r.abertas} abertas`:''}</small></span>
+      <span class="pb"><span class="pcap" style="width:${HORAS_MES/mx*100}%"></span><span class="pf ${st}" style="width:${r.h/mx*100}%"></span><span class="pmk" style="left:${esper/mx*100}%"></span></span>
+      <span class="pv"><b>${f1(r.h)} h</b><small>de ${HORAS_MES} h · ${Math.round(r.pct)}%</small></span></button>`}).join('')
+    :'<div class="vz">Nenhuma O.M. com responsável neste mês.</div>';
+  $('prodN').innerHTML=`Horas efetivas contam só o horário de trabalho (seg a sex, 07:00–12:00 e 13:00–17:48). O.M. do mesmo técnico em paralelo não somam em dobro; O.M. ainda sem entrega contam até agora, se já estiverem em levantamento ou execução (etapas 2 a 5). A planilha não traz as horas apontadas pelo técnico (as colunas de SLA vêm como "Horário da empresa não definido"), por isso a duração usada é da abertura à entrega.`;
+}
 function renderOM(){
   if(!OM.length){$('omSec').hidden=true;$('tbOm').textContent='';return}
   $('omVazio').hidden=true;
@@ -913,6 +989,7 @@ function renderOM(){
   omBars('omCli',grp(P,o=>o.cli.replace(/[\s\-.,]+$/,'')),cs,'omC',8);
   omBars('omResp',grp(P,o=>o.resp),cs,'omR',8);
   omMensal();
+  produtividade();
   $('tbOm').textContent=ofi.length?`${ofi.length} na oficina`:'';$('tbOm').title='O.M. na oficina agora';
   $('omLg').innerHTML=cs.filter(c=>A.some(o=>o.cat===c)).map(n=>`<span><i style="background:${col(n)}"></i>${n}</span>`).join('');
   const ult=OMF().map(o=>o.ab).filter(Boolean).sort().pop();
@@ -961,6 +1038,10 @@ function fecharDet(){$('md').hidden=true;document.body.style.overflow=''}
 document.addEventListener('click',e=>{
   const b=e.target.closest('.det,.omr');if(b){abrirDet(b.dataset.det);return}
   if(e.target.id==='md'||e.target.closest('#mdX'))fecharDet();
+  if(e.target.closest('#prodCsv')&&prodDados){
+    const L=[['Responsável','O.M. no mês','Horas efetivas','Horas disponíveis','Ocupação %','Esperado até hoje (h)']].concat(prodDados.R.map(r=>[r.nome,r.oms.length,f1(r.h),HORAS_MES,Math.round(r.pct),f1(prodDados.esper)]));
+    const csv='\ufeff'+L.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`lma-produtividade-tecnicos-${prodDados.mes}.csv`;a.click();return}
   if(e.target.closest('#omMCsv')&&omMes){const {meses,cs,ts,n,tot}=omMes;
     const L=[['Equipamento','Tipo de O.M.',...meses.map(mk=>mesNome(mk))]];
     cs.forEach(eq=>{ts.forEach(t=>{if(meses.some(mk=>n(mk,eq,t)))L.push([eq,t,...meses.map(mk=>n(mk,eq,t))])});L.push([eq,'Total',...meses.map(mk=>tot(mk,eq))])});
@@ -980,7 +1061,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('md').hidden)fecharDet()});
-document.addEventListener('change',e=>{if(e.target.id==='filSel'){filial=e.target.value;try{localStorage.setItem('lma-filial',filial)}catch(_){}renderOM()}});
+document.addEventListener('change',e=>{if(e.target.id==='prodMes'){prodMes=e.target.value;produtividade();return}if(e.target.id==='filSel'){filial=e.target.value;try{localStorage.setItem('lma-filial',filial)}catch(_){}renderOM()}});
 const syncRange=()=>{$('dIni').value=dIni;$('dFim').value=dFim;setRange()};
 $('dIni').onchange=e=>{if(!e.target.value)return;dIni=e.target.value;if(dIni>dFim)dFim=dIni;syncRange();render()};
 $('dFim').onchange=e=>{if(!e.target.value)return;dFim=e.target.value;if(dFim<dIni)dIni=dFim;syncRange();render()};
