@@ -205,6 +205,11 @@ footer{color:var(--ink2);font-size:.74rem;line-height:1.6}
 .mt .r{text-align:right}.mt .mm{text-transform:capitalize;font-weight:700}.mt .tt{font-weight:800}
 .mt .pos{color:var(--good)}.mt .neg{color:var(--bad)}.mt .mv0{color:var(--ink3)}
 .mt tbody tr:first-child td{background:#F6F8FB}
+/* ---- filial ---- */
+.fil{display:inline-flex;align-items:center;gap:.4rem;font:500 .8rem var(--f-b);color:rgba(255,255,255,.75)}
+.fil select{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:4px;padding:.45rem 1.8rem .45rem .7rem;font:600 .82rem var(--f-b);color-scheme:dark;cursor:pointer;max-width:16rem}
+.fil select:focus{outline:2px solid var(--brand-l);outline-offset:1px}
+body:not(.aba-om) .fil,.fil[hidden]{display:none!important}
 /* ---- abas ---- */
 .tabs{display:flex;gap:.3rem;margin-top:clamp(16px,1.6vw,26px);border-bottom:1px solid rgba(255,255,255,.14);overflow-x:auto;scrollbar-width:none}
 .tab{display:flex;align-items:center;gap:.5rem;background:none;border:0;border-bottom:3px solid transparent;color:rgba(255,255,255,.65);font:600 .95rem var(--f-d);padding:.7rem 1.1rem .75rem;cursor:pointer;white-space:nowrap;margin-bottom:-1px;transition:color .15s,border-color .15s,background .15s;border-radius:6px 6px 0 0}
@@ -393,6 +398,7 @@ footer{border-top:1px solid var(--line);padding-top:1rem}
       <label>De <input type="date" id="dIni"></label>
       <label>Até <input type="date" id="dFim"></label>
     </div>
+    <label class="fil" id="filWrap">Filial <select id="filSel" aria-label="Filial"></select></label>
   </div>
 </header>
 <nav class="tabs" role="tablist" aria-label="Seções do painel">
@@ -834,13 +840,18 @@ const TIPOS_OM=[['Corretiva','#C8463D'],['Avaria','#8E2C5C'],['Corretiva/prevent
 const tipoG=t=>{const x=(t||'').toLowerCase();return /avaria/.test(x)?'Avaria':/corretiva\/preventiva/.test(x)?'Corretiva/preventiva':/corretiva/.test(x)?'Corretiva':/preventiva/.test(x)?'Preventiva':/inspe/.test(x)?'Inspeção':/pintura/.test(x)?'Pintura':'Outros'};
 const colT=t=>(TIPOS_OM.find(x=>x[0]===t)||TIPOS_OM[TIPOS_OM.length-1])[1];
 let omMes=null;
+/* filial: vem da coluna "Filial" da planilha; a escolha fica guardada neste navegador */
+let filial='all';try{filial=localStorage.getItem('lma-filial')||'all'}catch(e){}
+const OMF=()=>filial==='all'?OM:OM.filter(o=>(o.fil||'')===filial);
+const FILIAIS=[...new Set(OM.map(o=>o.fil||''))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+if(filial!=='all'&&!FILIAIS.includes(filial))filial='all';
 /* variação de O.M.: subir corretiva/total é ruim (vermelho); preventiva e inspeção ficam neutras */
 const varOM=(v,a,t)=>{if(a==null)return'<span class="mv0">–</span>';if(!a)return v?'<span class="pill neutral">novo</span>':'<span class="mv0">–</span>';
   if(v===a)return'<span class="pill neutral">= 0%</span>';const up=v>a,neu=/Preventiva|Inspeção/.test(t||'')&&!/Corretiva/.test(t||'');
   return `<span class="pill ${neu?'neutral':up?'bad':'good'}">${up?'▲':'▼'} ${Math.abs(pct(v-a,a))}%</span>`};
 function omMensal(){
-  const cs=[...CATS.map(c=>c[0]),'Outros'].filter(c=>(cat==='all'||c===cat)&&OM.some(o=>o.cat===c));
-  const A=OM.filter(o=>o.ab&&(cat==='all'||o.cat===cat)),M={};
+  const cs=[...CATS.map(c=>c[0]),'Outros'].filter(c=>(cat==='all'||c===cat)&&OMF().some(o=>o.cat===c));
+  const A=OMF().filter(o=>o.ab&&(cat==='all'||o.cat===cat)),M={};
   A.forEach(o=>{const mk=o.ab.slice(0,7),eq=o.cat,t=tipoG(o.tipo);((M[mk]=M[mk]||{})[eq]=M[mk][eq]||{});(M[mk][eq][t]=M[mk][eq][t]||[]).push(o)});
   const meses=Object.keys(M).sort().slice(-6),ts=TIPOS_OM.map(t=>t[0]).filter(t=>A.some(o=>tipoG(o.tipo)===t));
   const n=(mk,eq,t)=>((M[mk]||{})[eq]||{})[t]?M[mk][eq][t].length:0, tot=(mk,eq)=>ts.reduce((s,t)=>s+n(mk,eq,t),0);
@@ -866,7 +877,7 @@ function renderOM(){
   $('omVazio').hidden=true;
   $('omSec').hidden=false;
   const cs=[...CATS.map(c=>c[0]),'Outros'].filter(c=>cat==='all'||c===cat);
-  const A=OM.filter(o=>cat==='all'||o.cat===cat), P=A.filter(o=>inPer(omT(o.ab)));
+  const A=OMF().filter(o=>cat==='all'||o.cat===cat), P=A.filter(o=>inPer(omT(o.ab)));
   const ofi=A.filter(omOficina), atr=ofi.filter(omAtras);
   const agu=A.filter(o=>!omFech(o)&&omConcl(o)), prop=agu.filter(o=>/proposta/i.test(o.co));
   const fech=A.filter(o=>o.fe&&inPer(omT(o.fe)));
@@ -880,7 +891,9 @@ function renderOM(){
     omD:{om:1,t:'Tempo de atendimento (abertura → entrega)',rows:ent.slice().sort((a,b)=>durH(b)-durH(a)),keep:1},
     omF:{om:1,t:'O.M. fechadas no período',rows:fech},
     omM:{om:1,t:'Patrimônio em manutenção',rows:man}});
-  $('lblOM').textContent='Manutenção · ordens de manutenção (O.M.) · '+perTxt();
+  $('lblOM').textContent='Manutenção · '+(filial==='all'?(FILIAIS.length>1?'todas as filiais':(FILIAIS[0]||'ordens de manutenção')):filial)+' · '+perTxt();
+  $('filSel').innerHTML=(FILIAIS.length>1?'<option value="all">Todas as filiais</option>':'')+FILIAIS.map(f=>`<option value="${esc(f)}"${f===filial?' selected':''}>${esc(f)}</option>`).join('');
+  $('filWrap').hidden=!FILIAIS.length;
   $('kpiOM').innerHTML=[
     kpi('O.M. abertas no período',P.length,'',`${ext} externas · ${P.length-ext} internas`,'','Ordens de manutenção com data de abertura dentro do intervalo escolhido.','omP'),
     kpi('Na oficina agora',ofi.length,'',atr.length?`${atr.length} abertas há mais de ${LIMITE_OM} dias`:`nenhuma aberta há mais de ${LIMITE_OM} dias`,atr.length?'bad':'','Aguardando liberação, em levantamento ou em execução (etapas 1 a 5).','omO'),
@@ -898,12 +911,12 @@ function renderOM(){
   omMensal();
   $('tbOm').textContent=ofi.length?`${ofi.length} na oficina`:'';$('tbOm').title='O.M. na oficina agora';
   $('omLg').innerHTML=cs.filter(c=>A.some(o=>o.cat===c)).map(n=>`<span><i style="background:${col(n)}"></i>${n}</span>`).join('');
-  const ult=OM.map(o=>o.ab).filter(Boolean).sort().pop();
+  const ult=OMF().map(o=>o.ab).filter(Boolean).sort().pop();
   $('omN').textContent=`Fonte: relatório de O.M. do sistema (${OMFONTE||'planilha'}) · última O.M. aberta em ${fdh(ult)}. Todos os números seguem o filtro de datas (pela data de abertura) e o de equipamento.`;
 }
 function tabelaOM(rows){
-  return `<table class="dt"><thead><tr><th>O.M.</th><th>Cliente</th><th>Equipamento</th><th>Tipo</th><th>Oficina</th><th>Comercial</th><th>Abertura</th><th class="r">Aberta há</th><th>Entrega</th><th>Fechamento</th><th class="r">Parado</th><th>Responsável</th></tr></thead><tbody>${rows.map(o=>`<tr>
-    <td><b>${esc(o.n)}</b></td><td class="cl"><b>${esc(o.cli)}</b><span class="sm">${esc(o.cid||'')}</span></td>
+  return `<table class="dt"><thead><tr>${FILIAIS.length>1?'<th>Filial</th>':''}<th>O.M.</th><th>Cliente</th><th>Equipamento</th><th>Tipo</th><th>Oficina</th><th>Comercial</th><th>Abertura</th><th class="r">Aberta há</th><th>Entrega</th><th>Fechamento</th><th class="r">Parado</th><th>Responsável</th></tr></thead><tbody>${rows.map(o=>`<tr>
+    ${FILIAIS.length>1?`<td>${esc(o.fil||'–')}</td>`:''}<td><b>${esc(o.n)}</b></td><td class="cl"><b>${esc(o.cli)}</b><span class="sm">${esc(o.cid||'')}</span></td>
     <td>${catTag(o.cat)}<div class="eqd">${esc(o.pat?o.pat+' · ':'')}${esc(o.eq)}</div></td>
     <td>${esc(o.tipo||'–')}<span class="sm">${esc(o.io||'')}</span></td>
     <td>${esc(stTxt(o.of))}</td><td>${esc(stTxt(o.co))}</td>
@@ -919,7 +932,7 @@ let detAtual=null;
 function abrirDet(key){
   const d=DET[key];if(!d)return;detAtual=d;
   if(d.om){const rows=d.keep?d.rows.slice():d.rows.slice().sort((a,b)=>(b.ab||'').localeCompare(a.ab||''));d.view=rows;
-    $('mdT').textContent=d.t;$('mdS').textContent=`${rows.length} ${rows.length===1?'ordem':'ordens'} de manutenção · ${cat==='all'?'todos os equipamentos':cat} · ${perTxt()}`;
+    $('mdT').textContent=d.t;$('mdS').textContent=`${rows.length} ${rows.length===1?'ordem':'ordens'} de manutenção · ${filial==='all'?(FILIAIS.length>1?'todas as filiais':(FILIAIS[0]||'')):filial} · ${cat==='all'?'todos os equipamentos':cat} · ${perTxt()}`;
     $('mdB').innerHTML=rows.length?tabelaOM(rows):'<p class="vazio">Nenhuma O.M. nesta situação para o filtro escolhido.</p>';
     $('md').hidden=false;document.body.style.overflow='hidden';$('mdX').focus();return}
   const rows=d.keep?d.rows.slice():d.rows.slice().sort((a,b)=>{const x=d.f?d.f(a):a.data,y=d.f?d.f(b):b.data;return x==null?1:y==null?-1:(x<y?-1:x>y?1:0)});
@@ -948,10 +961,10 @@ document.addEventListener('click',e=>{
     const L=[['Equipamento','Tipo de O.M.',...meses.map(mk=>mesNome(mk))]];
     cs.forEach(eq=>{ts.forEach(t=>{if(meses.some(mk=>n(mk,eq,t)))L.push([eq,t,...meses.map(mk=>n(mk,eq,t))])});L.push([eq,'Total',...meses.map(mk=>tot(mk,eq))])});
     const csv='\ufeff'+L.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`lma-om-tipo-por-equipamento-${TODAY}.csv`;a.click();return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`lma-om-tipo-por-equipamento${filial==='all'?'':'-'+filial.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-')}-${TODAY}.csv`;a.click();return}
   if(e.target.closest('#mdCsv')&&detAtual&&detAtual.om){
-    const L=[['O.M.','Cliente','Cidade','Tipo equipamento','Patrimônio','Equipamento','Tipo O.M.','Interna/Externa','Oficina','Comercial','Abertura','Aberta há (dias)','Entrega','Fechamento','Parado (h)','Responsável','Atendente']]
-      .concat(detAtual.view.map(o=>[o.n,o.cli,o.cid,o.cat,o.pat,o.eq,o.tipo,o.io,o.of,o.co,fdh(o.ab),omFech(o)?'':f1(omIdade(o)),fdh(o.en),fdh(o.fe),parH(o)==null?'':f1(parH(o)),o.resp,o.at]));
+    const L=[['Filial','O.M.','Cliente','Cidade','Tipo equipamento','Patrimônio','Equipamento','Tipo O.M.','Interna/Externa','Oficina','Comercial','Abertura','Aberta há (dias)','Entrega','Fechamento','Parado (h)','Responsável','Atendente']]
+      .concat(detAtual.view.map(o=>[o.fil||'',o.n,o.cli,o.cid,o.cat,o.pat,o.eq,o.tipo,o.io,o.of,o.co,fdh(o.ab),omFech(o)?'':f1(omIdade(o)),fdh(o.en),fdh(o.fe),parH(o)==null?'':f1(parH(o)),o.resp,o.at]));
     const csv='\ufeff'+L.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='lma-om-'+detAtual.t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-')+'.csv';a.click();return;
   }
@@ -963,6 +976,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('md').hidden)fecharDet()});
+document.addEventListener('change',e=>{if(e.target.id==='filSel'){filial=e.target.value;try{localStorage.setItem('lma-filial',filial)}catch(_){}renderOM()}});
 const syncRange=()=>{$('dIni').value=dIni;$('dFim').value=dFim;setRange()};
 $('dIni').onchange=e=>{if(!e.target.value)return;dIni=e.target.value;if(dIni>dFim)dFim=dIni;syncRange();render()};
 $('dFim').onchange=e=>{if(!e.target.value)return;dFim=e.target.value;if(dFim<dIni)dIni=dFim;syncRange();render()};

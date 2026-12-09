@@ -283,6 +283,9 @@ def _baixar(url):
         return r.read()
 
 
+FILIAL_PADRAO = 'Matriz'   # nome usado quando a planilha não tem a coluna "Filial"
+
+
 def _parse_om(conteudo, nome):
     """Converte o conteúdo de uma planilha em lista de O.M. (vazia se o formato não bater)."""
     linhas = _xlsx_linhas(conteudo) if conteudo[:2] == b'PK' else _csv_linhas(conteudo)
@@ -294,6 +297,8 @@ def _parse_om(conteudo, nome):
     if falta:
         print(f'  ! {nome} ignorada: faltam as colunas {falta}')
         return []
+    col_fil = next((c for c in cab if sem_acento(c).strip().lower() in ('filial', 'unidade', 'filial/unidade')), None)
+    padrao = os.environ.get('OM_FILIAL_PADRAO', '').strip() or FILIAL_PADRAO
     oms = []
     for lin in linhas[1:]:
         g = lambda c: lin[idx[c]] if c in idx and idx[c] < len(lin) else None
@@ -304,6 +309,8 @@ def _parse_om(conteudo, nome):
         o.update({k: _data(g(c)) for c, k in _DATAS.items()})
         o['pat'] = re.sub(r'\s+SN:.*$', '', o['pat'])
         o['cat'] = _cat_om(o['eq'], o['pat'])
+        fil = str(g(col_fil) or '').strip() if col_fil else ''
+        o['fil'] = ' '.join(fil.split()).title() if fil else padrao
         oms.append(o)
     return oms
 
@@ -371,10 +378,14 @@ def ler_om():
         todas = {}
         for _, _, _, oms in lidas:
             for o in oms:
-                todas[o['n']] = o
+                todas[(o['fil'].lower(), o['n'])] = o   # mesmo número em filiais diferentes não se mistura
         oms = sorted(todas.values(), key=lambda o: o['ab'] or '', reverse=True)
         nome = lidas[-1][2]
+        fil = {}
+        for o in oms:
+            fil[o['fil']] = fil.get(o['fil'], 0) + 1
         print(f'  {len(lidas)} planilha(s) de O.M. lidas; {len(oms)} O.M. únicas (mais recente: {nome})')
+        print('  por filial: ' + ', '.join(f'{k} {v}' for k, v in sorted(fil.items())))
         return oms, nome
     except Exception as e:  # noqa: BLE001
         print(f'  ! Não consegui ler o relatório de O.M.: {e}')
